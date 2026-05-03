@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tc609.org.cn/schemas/common/envelope/v1.0.0.schema.json",
+  "title": "TC609 高质量数据集通用元数据封装",
+  "description": "依据 TC609-5-2025-02《高质量数据集 格式要求》定义的跨领域通用外层封装，可被文献/医疗/专利/法律等领域数据集复用",
+  "type": "object",
+  "required": [
+    "id", "data_content", "original_time", "last_modified_time",
+    "version", "license", "source", "source_details",
+    "generated_data_indicator", "process_metadata"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "数据全域唯一标识，符合 NDI-TR-2025-04",
+      "minLength": 16,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9_\\-]+$"
+    },
+    "data_content": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/dataContentItem" }
+    },
+    "original_time":      { "$ref": "#/$defs/iso8601DateTime" },
+    "last_modified_time": { "$ref": "#/$defs/iso8601DateTime" },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "license": { "enum": ["开源", "公共授权", "商业授权", "仅内部", "其他"] },
+    "source":  { "enum": ["互联网", "图书", "期刊", "会议论文", "报告", "预印本", "学位论文", "标准", "专利", "其他"] },
+    "source_details": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "generated_data_indicator": { "enum": [0, 1] },
+    "rid": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 16, "maxLength": 128 },
+      "uniqueItems": true,
+      "default": []
+    },
+    "annotation": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "array", "items": { "$ref": "#/$defs/labelItem" } },
+        "annotation_method": { "enum": ["人工标注", "自动标注", "人机协同"] },
+        "annotator":         { "enum": ["领域专家", "专业标注员", "众包", "算法"] },
+        "extended_fields":   { "type": "object", "description": "由领域 Schema 通过 $ref 注入" }
+      }
+    },
+    "process_metadata": { "$ref": "#/$defs/processMetadata" }
+  },
+ 
+  "$defs": {
+    "iso8601DateTime": {
+      "type": "string",
+      "description": "GB/T 7408.1-2023 / ISO 8601 日期时间格式",
+      "oneOf": [
+        { "pattern": "^\\d{4}$" },
+        { "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+        { "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+        { "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d+)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)?$" }
+      ]
+    },
+    "dataContentItem": {
+      "type": "object",
+      "required": ["media_type", "content"],
+      "additionalProperties": false,
+      "properties": {
+        "media_type":   { "enum": ["text", "image", "audio", "video", "table", "code"] },
+        "content_role": { "enum": ["title", "abstract", "fulltext", "figure", "table", "supplementary", "other"] },
+        "content":      { "type": "string", "minLength": 1 },
+        "encoding":     { "enum": ["utf-8", "base64", "filepath"], "default": "utf-8" },
+        "checksum":     { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+      }
+    },
+    "labelItem": {
+      "type": "object",
+      "required": ["category", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "category":   { "type": "string" },
+        "value": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "processMetadata": {
+      "type": "object",
+      "required": ["record_created_at", "record_updated_at", "analyst_id", "quality_flag", "format_score", "data_quality_score", "review_status"],
+      "additionalProperties": false,
+      "properties": {
+        "record_created_at":       { "$ref": "#/$defs/iso8601DateTime" },
+        "record_updated_at":       { "$ref": "#/$defs/iso8601DateTime" },
+        "analyst_id":              { "type": "string", "pattern": "^A\\d{3}$" },
+        "quality_flag":            { "enum": [1, 2, 3] },
+        "uncertainty_note":        { "type": "string" },
+        "format_score":            { "type": "integer", "minimum": 0, "maximum": 100 },
+        "data_quality_score":      { "type": "integer", "minimum": 0, "maximum": 100 },
+        "model_application_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "review_status":           { "enum": ["待审核", "已通过", "已驳回", "需修订"] },
+        "reviewer_id":             { "type": "string", "pattern": "^R\\d{3}$" }
+      },
+      "allOf": [
+        {
+          "if":   { "properties": { "review_status": { "const": "已通过" } } },
+          "then": {
+            "required": ["reviewer_id", "model_application_score"],
+            "properties": {
+              "format_score":            { "minimum": 90 },
+              "data_quality_score":      { "minimum": 90 },
+              "model_application_score": { "minimum": 90 }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

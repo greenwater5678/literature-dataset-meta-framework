@@ -1,0 +1,11 @@
+from langchain.document_loaders import JSONLoader
+from langchain.vectorstores import Chroma
+from langchain.embeddings import OpenAIEmbeddings
+ 
+loader = JSONLoader(
+    file_path="data/literature_part-00001.jsonl",
+    jq_schema='.data_content[] | select(.content_role=="abstract") | .content',
+    json_lines=True,
+)
+docs = loader.load()
+vectordb = Chroma.from_documents(docs, OpenAIEmbeddings())

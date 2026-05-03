@@ -1,0 +1,147 @@
+=== 📊 文件更新频率分类分析.docx ===
+
+📊 文件更新频率分类分析
+我把 22 个文件按更新频率划分为四类，帮您厘清维护优先级。
+──────────────────────────────────────────────────
+🗂️ 四象限分类
+{
+"tooltip": { "trigger": "item", "formatter": "{b}<br/>{c} 个文件" },
+"legend": { "bottom": "0%", "orient": "horizontal" },
+"series": [
+{
+"type": "pie",
+"radius": ["35%", "65%"],
+"label": { "formatter": "{b}\n{c}个", "fontSize": 12 },
+"data": [
+{ "value": 5, "name": "🔒 基本冻结", "itemStyle": { "color": "#5470c6" } },
+{ "value": 4, "name": "🐢 低频更新", "itemStyle": { "color": "#91cc75" } },
+{ "value": 6, "name": "🚶 中频更新", "itemStyle": { "color": "#fac858" } },
+{ "value": 7, "name": "🔄 高频更新", "itemStyle": { "color": "#ee6666" } }
+]
+}
+]
+}
+──────────────────────────────────────────────────
+🔒 第一类：基本冻结（发布后不动）
+触发条件：仅在主版本升级（如 1.x → 2.0）时才改动
+💡 维护策略：加 .gitattributes 标记为 binary，提交时需两人 review。
+──────────────────────────────────────────────────
+🐢 第二类：低频更新（半年 ~ 年度）
+触发条件：国家标准更新、学科目录调整、重大协议变更
+⚠️ 关键约束：Schema 任何变更都必须同步升级 version（SemVer），并在 CHANGELOG 中记录。
+──────────────────────────────────────────────────
+🚶 第三类：中频更新（每次数据集发版）
+触发条件：次版本号变化（x.y.0），如数据扩充、标注补强
+💡 注意：quality_report_v1.0.0.json 这类带版本号的文件实际上是"冻结 + 新建"模式——v1.1.0 发布时新建 quality_report_v1.1.0.json，老文件保留作为历史存档。
+──────────────────────────────────────────────────
+🔄 第四类：高频更新（每次数据变化即刷新）
+触发条件：每次数据新增/修改/审核，甚至每日构建
+──────────────────────────────────────────────────
+📋 完整更新矩阵
+──────────────────────────────────────────────────
+🎯 维护策略建议
+① 按更新频率分配 Git 分支策略
+main          ← 稳定发布（🔒 + 🐢 类）
+├── release/* ← 版本发布（🚶 类在此分支定稿）
+└── data/*    ← 数据追加（🔄 类在此分支滚动更新）
+② CI/CD 自动化优先级
+必须自动化（否则人工容易出错）：
+✅ MANIFEST.json 的 SHA-256 重算
+✅ validation_log.csv 的生成
+✅ CONTENT_PROFILE.md 中的统计数字回填
+✅ DATASET_CARD.md 中的规模/评分回填
+建议自动化：
+⭕ audit_trail.jsonl 追加（通过审核系统 Webhook）
+⭕ sample_10.jsonl 分层抽样
+保持人工：
+❌ CHANGELOG.md 的发版说明（需要叙事性）
+❌ BUILD_PROCESS.md 的流程描述
+❌ LICENSE 的任何改动
+③ 特殊提醒：quality_report_v1.0.0.json 的"带版本号模式"
+这是一个看似高频、实际冻结的典型：
+quality/
+├── quality_report_v1.0.0.json   ← 🔒 发布后冻结，永不修改
+├── quality_report_v1.1.0.json   ← 🆕 下个版本新建
+└── quality_report_v2.0.0.json   ← 🆕 再下个版本新建
+💡 好处：任何历史版本的用户都能查到当时的质量评估快照，满足可审计性要求（TC609 对数据血缘的核心诉求）。
+──────────────────────────────────────────────────
+🚨 最容易被忽视的坑
+──────────────────────────────────────────────────
+💡 小结
+一句话版本：
+Schema 和词表是"宪法"（基本不动）；文档和报告是"年报"（按版本更新）；数据和日志是"流水"（时时流动）；脚本是"工具"（按需迭代）。
+需要我继续帮您做什么？
+🔧 pre-commit 钩子配置：自动检查 Schema-字典同步、版本号一致性
+🤖 CI/CD 流水线模板（GitLab CI / GitHub Actions）：自动化 🔄 类文件的生成
+📋 发版 checklist：每次发版按 🚶 类文件逐一核对的清单
+📁 .gitignore 配置：避免把 🔄 类的大文件误提交到 Git
+
+=== TABLES ===
+
+--- Table 0 ---
+文件 | 冻结原因 | 变更会引发什么
+LICENSE | 法律文本，一经发布即构成契约 | 变更 = 协议违约风险
+schema/controlled_vocab/evidence_levels.json | 基于 Oxford CEBM 国际标准 | 变更 = Breaking Change
+schema/controlled_vocab/relation_types.json | 核心本体定义 | 变更 = 下游图谱重建
+schema/controlled_vocab/document_types.json | 枚举值稳定 | 变更 = 历史数据需重标
+samples/quickstart.ipynb | 教学用途，API 稳定 | 除非脚本接口变动
+
+--- Table 1 ---
+文件 | 更新触发点 | 预期频率
+schema/literature.schema.json | TC609 标准修订、字段增删 | 6-12 个月
+schema/controlled_vocab/discipline_codes.json | 教育部《学科专业目录》更新 | 3-5 年一次
+docs/FIELD_DICTIONARY.md | 跟随 Schema 同步 | 与 Schema 联动
+docs/BUILD_PROCESS.md | 建设流程重构 | 年度
+
+--- Table 2 ---
+文件 | 更新内容 | 建议自动化
+docs/README.md | 规模数字、质量评分、版本号 | ✅ 模板 + 变量替换
+docs/CONTENT_PROFILE.md | 学科分布、关键词 TOP20、共现统计 | ✅ stats.py 自动生成
+docs/USAGE_GUIDE.md | 基准测试结果、FAQ 新增 | ⭕ 半自动
+DATASET_CARD.md | 一页纸概览的关键指标 | ✅ 模板 + 变量替换
+CHANGELOG.md | 追加新版本条目（不删旧条目） | ⭕ 人工撰写
+quality/quality_report_v1.0.0.json | 每版本重新评估（文件名含版本号） | ✅ 评测流水线
+
+--- Table 3 ---
+文件 | 更新频率 | 更新来源 | 自动化程度
+data/literature_part-*.jsonl | 每次新增批次 | 标注流水线 | ✅ 全自动
+quality/validation_log.csv | 每次跑校验 | validate.py | ✅ 全自动
+quality/audit_trail.jsonl | 每次审核动作 | 审核系统钩子 | ✅ 全自动追加
+MANIFEST.json | 任何文件变动 | CI/CD 哈希计算 | ✅ 全自动
+samples/sample_10.jsonl | 每次数据分布变化 | 抽样脚本 | ✅ 自动抽取
+scripts/validate.py | Bug 修复、新校验规则 | 人工维护 | ⭕
+scripts/stats.py | 新增统计维度 | 人工维护 | ⭕
+
+--- Table 4 ---
+文件路径 | 类别 | 触发条件 | 版本号联动
+LICENSE | 🔒 | 法律协议变更 | ❌
+schema/literature.schema.json | 🐢 | 标准/字段修订 | ✅ MAJOR
+schema/controlled_vocab/discipline_codes.json | 🐢 | 学科目录更新 | ✅ MINOR
+schema/controlled_vocab/document_types.json | 🔒 | 枚举扩展 | ✅ MINOR
+schema/controlled_vocab/evidence_levels.json | 🔒 | 国际标准变更 | ✅ MAJOR
+schema/controlled_vocab/relation_types.json | 🔒 | 本体扩展 | ✅ MINOR
+docs/README.md | 🚶 | 版本发布 | ✅
+docs/CONTENT_PROFILE.md | 🚶 | 数据变更 | ✅
+docs/BUILD_PROCESS.md | 🐢 | 流程调整 | ❌
+docs/USAGE_GUIDE.md | 🚶 | 新场景/新基准 | ⭕
+docs/FIELD_DICTIONARY.md | 🐢 | Schema 变更 | ✅
+data/*.jsonl | 🔄 | 每批次新增 | ✅ PATCH
+quality/quality_report_v1.0.0.json | 🚶 | 版本发布（文件名带版本，本身冻结） | ✅
+quality/validation_log.csv | 🔄 | 每次校验 | ❌
+quality/audit_trail.jsonl | 🔄 | 每次审核 | ❌
+samples/sample_10.jsonl | 🔄 | 数据刷新 | ⭕
+samples/quickstart.ipynb | 🔒 | API 变动 | ❌
+scripts/validate.py | 🔄 | Bug/新规则 | ❌
+scripts/stats.py | 🔄 | 新维度 | ❌
+scripts/migrate_from_v0.py | 🔒 | v0→v1 迁移完成后归档 | ❌
+CHANGELOG.md | 🚶 | 每次发版追加 | ✅
+MANIFEST.json | 🔄 | 任何文件变动 | ❌
+DATASET_CARD.md | 🚶 | 版本发布 | ✅
+
+--- Table 5 ---
+坑点 | 后果 | 防范措施
+改了 Schema 忘了改 FIELD_DICTIONARY.md | 文档与实际不符，校验失败 | pre-commit 钩子检查同步
+数据更新后忘了重算 MANIFEST.json | 下载者无法验证完整性 | CI 强制校验
+CHANGELOG 与 version 字段不一致 | 用户无法追溯变更 | 发布脚本统一读取
+受控词表扩展未升版本号 | 下游系统"沉默失效" | Schema 引用要锁版本
+validation_log.csv 被提交到 Git | 仓库膨胀 | 加入 .gitignore，改发对象存储

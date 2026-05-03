@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tc609.org.cn/schemas/literature/extended-fields/v1.0.0.schema.json",
+  "title": "文献领域专识字段（原 15 模块业务字段）",
+  "description": "供 literature.schema.json 通过 $ref 注入到 annotation.extended_fields",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["local_ref_id", "title", "authors", "publication_date", "venue", "identifier", "document_type"],
+  "properties": {
+    "local_ref_id": { "type": "string", "pattern": "^P\\d{6}$" },
+    "title":        { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "authors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name":              { "type": "string", "minLength": 1 },
+          "is_first":          { "type": "boolean", "default": false },
+          "is_corresponding":  { "type": "boolean", "default": false },
+          "affiliation":       { "type": "string" },
+          "orcid":             { "type": "string", "pattern": "^\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$" }
+        }
+      }
+    },
+    "publication_date": {
+      "type": "string",
+      "oneOf": [
+        { "pattern": "^\\d{4}$" },
+        { "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+        { "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" }
+      ]
+    },
+    "venue": { "type": "string", "minLength": 1 },
+    "volume_issue_pages": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "volume": { "type": "string" },
+        "issue":  { "type": "string" },
+        "pages":  { "type": "string" }
+      }
+    },
+    "identifier": {
+      "type": "object",
+      "required": ["type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "type":  { "enum": ["DOI", "arXiv", "ISBN", "ISSN", "PMID", "CNKI", "其他"] },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "citation": { "type": "string" },
+    "citation_count": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "count":        { "type": "integer", "minimum": 0 },
+        "source":       { "type": "string" },
+        "retrieved_at": { "type": "string" }
+      }
+    },
+    "document_type": { "enum": ["实证研究", "综述", "方法论", "案例研究", "理论研究", "评论", "其他"] },
+    "country":       { "type": "string", "pattern": "^[A-Z]{2}$" },
+    "institution":   { "type": "string" },
+    "funding": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["name"], "additionalProperties": false,
+        "properties": {
+          "name":     { "type": "string" },
+          "grant_id": { "type": "string" }
+        }
+      }
+    },
+ 
+    "research_background":  { "$ref": "#/$defs/researchBackground" },
+    "picos":                { "$ref": "#/$defs/picos" },
+    "methodology":          { "$ref": "#/$defs/methodology" },
+    "results":              { "$ref": "#/$defs/results" },
+    "evidence_quality":     { "$ref": "#/$defs/evidenceQuality" },
+    "discussion":           { "$ref": "#/$defs/discussion" },
+    "application_value":    { "$ref": "#/$defs/applicationValue" },
+    "future_research":      { "$ref": "#/$defs/futureResearch" },
+    "comparative_analysis": { "$ref": "#/$defs/comparativeAnalysis" },
+    "critical_evaluation":  { "$ref": "#/$defs/criticalEvaluation" },
+    "reference_analysis":   { "$ref": "#/$defs/referenceAnalysis" },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "type", "strength"],
+        "additionalProperties": false,
+        "properties": {
+          "source":   { "type": "string", "minLength": 1 },
+          "target":   { "type": "string", "minLength": 1 },
+          "type":     { "enum": ["isa", "cause_of", "associated_with", "improves", "part_of", "uses", "extends"] },
+          "strength": { "type": "integer", "minimum": 1, "maximum": 10 }
+        }
+      }
+    }
+  },
+ 
+  "$defs": {
+    "researchBackground": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "field_evolution": { "type": "string", "minLength": 100 },
+        "current_status":  { "type": "string", "minLength": 100 },
+        "challenges":      { "type": "string", "minLength": 80 },
+        "necessity":       { "type": "string", "minLength": 80 }
+      }
+    },
+    "picos": {
+      "type": "object",
+      "required": ["population", "intervention", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "population":   { "type": "string", "minLength": 1 },
+        "intervention": { "type": "string", "minLength": 1 },
+        "comparator":   { "type": "string" },
+        "outcome":      { "type": "string", "minLength": 1 },
+        "study_design": { "enum": ["RCT", "对比实验", "消融实验", "案例研究", "队列研究", "横断面研究", "其他"] }
+      }
+    },
+    "methodology": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "design_description":     { "type": "string", "minLength": 100 },
+        "theoretical_framework":  { "type": "string" },
+        "core_technique":         { "type": "string" },
+        "data_collection":        { "type": "string", "minLength": 100 },
+        "dataset":                { "type": "string" },
+        "analysis_method":        { "type": "string", "minLength": 100 },
+        "evaluation_metrics":     { "type": "array", "items": { "type": "string" } },
+        "validity_reliability":   { "type": "string", "minLength": 80 },
+        "experiment_environment": { "type": "string" },
+        "open_source":            { "enum": ["是", "否", "部分"] }
+      }
+    },
+    "results": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "main_findings":       { "type": "string", "minLength": 150 },
+        "key_data":            { "type": "string", "minLength": 100 },
+        "statistical_results": { "type": "string", "minLength": 80 }
+      }
+    },
+
+    "discussion": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "interpretation":     { "type": "string", "minLength": 120 },
+        "significance":       { "type": "string", "minLength": 100 },
+        "limitations":        { "type": "string", "minLength": 80 },
+        "future_suggestions": { "type": "string", "minLength": 80 }
+      }
+    },
+    "applicationValue": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "scenarios":       { "type": "string", "minLength": 100 },
+        "industry_impact": { "type": "string", "minLength": 100 }
+      }
+    },
+    "futureResearch": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "questions": { "type": "string", "minLength": 100 },
+        "methods":   { "type": "string", "minLength": 80 },
+        "domains":   { "type": "string", "minLength": 80 }
+      }
+    },
+    "comparativeAnalysis": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "hypothesis_comparison": { "type": "string", "minLength": 100 },
+        "method_comparison":     { "type": "string", "minLength": 100 },
+        "result_comparison":     { "type": "string", "minLength": 100 },
+        "unique_contribution":   { "type": "string", "minLength": 80 }
+      }
+    },
+    "criticalEvaluation": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "design_evaluation":   { "type": "string", "minLength": 100 },
+        "analysis_evaluation": { "type": "string", "minLength": 100 }
+      }
+    },
+    "referenceAnalysis": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "citation_breadth":         { "type": "string", "minLength": 80 },
+        "high_frequency_citations": { "type": "string", "minLength": 80 }
+      }
+    }
+  }
+}

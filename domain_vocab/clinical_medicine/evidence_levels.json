@@ -1,0 +1,38 @@
+{
+  "$schema_version": "1.0.0",
+  "vocabulary_name": "证据等级受控词表",
+  "reference": "改编自 Oxford CEBM Levels of Evidence 2011",
+  "last_updated": "2026-05-03",
+  "levels": [
+    {
+      "code": "Level Ⅰ",
+      "definition": "系统综述 / Meta 分析 / 多中心大规模 RCT",
+      "strength": "最强",
+      "applicable_study_design": ["RCT", "Meta分析"]
+    },
+    {
+      "code": "Level Ⅱ",
+      "definition": "单中心 RCT / 高质量对比实验",
+      "strength": "强",
+      "applicable_study_design": ["RCT", "对比实验"]
+    },
+    {
+      "code": "Level Ⅲ",
+      "definition": "队列研究 / 病例对照 / 准实验",
+      "strength": "中等",
+      "applicable_study_design": ["队列研究", "病例对照"]
+    },
+    {
+      "code": "Level Ⅳ",
+      "definition": "横断面研究 / 描述性研究 / 案例系列",
+      "strength": "较弱",
+      "applicable_study_design": ["横断面研究", "案例研究"]
+    },
+    {
+      "code": "Level Ⅴ",
+      "definition": "专家意见 / 理论推导 / 单个案例报告",
+      "strength": "最弱",
+      "applicable_study_design": ["理论研究", "案例研究"]
+    }
+  ]
+}

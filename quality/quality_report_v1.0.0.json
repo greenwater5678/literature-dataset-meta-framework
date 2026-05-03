@@ -1,0 +1,90 @@
+{
+  "report_version": "1.0.0",
+  "dataset_version": "1.0.0",
+  "generated_at": "2026-05-03T12:00:00+08:00",
+  "evaluator": "TC609 自动化质量评测流水线 v2.1",
+  "dataset_summary": {
+    "total_records": 10000,
+    "total_size_bytes": 5153960755,
+    "shard_count": 10,
+    "modalities": {"text": 9812, "text+table": 128, "text+image": 46, "text+code": 14}
+  },
+  "four_dimensions": {
+    "format_compliance": {
+      "score": 96,
+      "threshold": 90,
+      "passed": true,
+      "details": {
+        "schema_validation_pass_rate": 0.998,
+        "encoding_utf8_rate": 1.0,
+        "date_format_compliance_rate": 0.995,
+        "failed_records": 20
+      }
+    },
+    "data_quality": {
+      "score": 93,
+      "threshold": 90,
+      "passed": true,
+      "details": {
+        "content_authenticity_sample_rate": 0.05,
+        "content_authenticity_pass_rate": 0.943,
+        "annotation_consistency_kappa": {
+          "discipline": 0.91,
+          "evidence_level": 0.83,
+          "relation_type": 0.78
+        },
+        "text_perplexity_mean": 32.4,
+        "text_perplexity_p95": 78.1,
+        "duplicate_detection": {
+          "exact_duplicates": 0,
+          "near_duplicates": 12
+        }
+      }
+    },
+    "model_application": {
+      "score": 91,
+      "threshold": 90,
+      "passed": true,
+      "details": {
+        "benchmark_tasks": [
+          {"name": "MedQA", "metric": "Accuracy", "value": 0.673, "baseline": 0.589, "improvement": 0.084},
+          {"name": "学科分类", "metric": "Macro-F1", "value": 0.87, "baseline": 0.79, "improvement": 0.08},
+          {"name": "关系抽取", "metric": "F1", "value": 0.72, "baseline": 0.63, "improvement": 0.09},
+          {"name": "综述生成", "metric": "ROUGE-L", "value": 0.41, "baseline": 0.32, "improvement": 0.09}
+        ],
+        "rag_evaluation": {
+          "fact_score": 0.83,
+          "faithfulness": 0.89,
+          "coverage": 0.76
+        }
+      }
+    },
+    "documentation": {
+      "score": 94,
+      "threshold": 90,
+      "passed": true,
+      "details": {
+        "basic_info": 96,
+        "content_features": 94,
+        "construction_process": 93,
+        "application": 93
+      }
+    }
+  },
+  "overall_assessment": {
+    "overall_score": 93.5,
+    "grade": "A",
+    "certification_ready": true,
+    "recommendations": [
+      "关系类型标注一致性（κ=0.78）可通过扩大仲裁样本进一步提升",
+      "近似重复条目 12 例建议在 v1.0.1 中进行合并或标注 rid",
+      "下一版本建议增加多模态（图表）内容的独立评分维度"
+    ]
+  },
+  "audit_information": {
+    "auditor_organization": "SAC/TC609",
+    "audit_date": "2026-05-02",
+    "audit_method": "自动化脚本 + 专家抽检（样本量 500）",
+    "next_review_date": "2026-11-02"
+  }
+}

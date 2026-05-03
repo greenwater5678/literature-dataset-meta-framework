@@ -1,0 +1,201 @@
+=== 文献知识库统一字段集（高质量数据集合规版 v2.0）.docx ===
+
+文献知识库统一字段集（高质量数据集合规版 v2.0）
+修订依据：全国数据标准化技术委员会（SAC/TC609）系列文件《高质量数据集 建设指南》（TC609-5-2025-01）《高质量数据集 格式要求》（TC609-5-2025-02）《高质量数据集 分类指南》（TC609-5-2025-03）《高质量数据集 质量评测规范》（TC609-5-2025-04）《数据基础设施 标识管理规范》（NDI-TR-2025-04）GB/T 7408.1-2023《日期和时间信息交换表示法》
+──────────────────────────────────────────────────
+一、整体架构调整说明
+原字段集（15模块/72字段）属于领域内容字段，但缺少 TC609《格式要求》中规定的 JSON 元数据顶层字段。本次修订采用 “双层封装” 结构：
+┌─────────────────────────────────────────────────┐
+│  外层：TC609 标准元数据封装（必填，10项）          │
+│  ├─ id / data_content / original_time ...        │
+│  └─ annotation（包含原15模块内容字段）            │
+│                                                 │
+│  内层：data_content 中存放文献摘要/全文            │
+│       annotation.label 中存放学科分类等标签      │
+│       自定义扩展字段存放原"研究背景层"等15模块     │
+└─────────────────────────────────────────────────┘
+──────────────────────────────────────────────────
+二、第〇模块（新增）：TC609 标准元数据封装层 【必填】
+──────────────────────────────────────────────────
+三、第一模块（修订）：文献元数据层
+修订要点：原"文献ID"升级为符合 NDI-TR-2025-04 的 id；"发表年份"扩展为符合 GB/T 7408.1-2023 的完整日期；新增缺失的必填字段。
+──────────────────────────────────────────────────
+四、第二至十四模块（保留原字段，整体迁移至 annotation.extended_fields）
+原模块 2-14 的字段（序号16-67）属于领域专识标注，按 TC609《格式要求》归入 annotation 对象的扩展属性中。字段定义与字数要求保持不变，仅做以下两处合规性补充：
+4.1 字段类型规范化
+所有 TEXT 类字段需通过 格式规范性 检测（无乱码、编码统一为 UTF-8）
+所有 INTEGER / STRING 枚举字段需在数据集说明文档中列明完整取值域
+4.2 内容质量约束（来自《质量评测规范》）
+──────────────────────────────────────────────────
+五、第十五模块（修订）：过程记录与质量追溯层
+修订要点：与 TC609 元数据层的 last_modified_time、version 联动；新增质量评测维度。
+──────────────────────────────────────────────────
+六、完整 JSON Schema 示例（合规版单条记录）
+{
+"id": "d6c9a4d5e57597df8fe30f09ae44c985",
+"data_content": [
+{
+"media_type": "text",
+"content_role": "abstract",
+"content": "本文提出基于检索增强生成（RAG）的幻觉缓解机制……"
+},
+{
+"media_type": "text",
+"content_role": "fulltext",
+"content": "../data/papers/P000001_fulltext.txt"
+}
+],
+"original_time": "2024-03-15T00:00:00+08:00",
+"last_modified_time": "2026-05-03T02:23:00+08:00",
+"version": "1.0.0",
+"license": "开源",
+"source": "会议论文",
+"source_details": "10.1145/3703155",
+"generated_data_indicator": 0,
+"rid": [],
+"annotation": {
+"label": [
+{"category": "discipline", "value": "0812 计算机科学与技术"},
+{"category": "keyword", "value": ["RAG", "幻觉", "知识图谱"]},
+{"category": "evidence_level", "value": "Level Ⅱ"},
+{"category": "application_domain", "value": "医疗"}
+],
+"annotation_method": "人机协同",
+"annotator": "领域专家",
+"extended_fields": {
+"local_ref_id": "P000001",
+"title": "Retrieval-Augmented Generation for Hallucination Mitigation",
+"authors": [
+{"name":"张三","is_first":true,"affiliation":"清华大学"},
+{"name":"李四","is_corresponding":true,"affiliation":"清华大学"}
+],
+"venue": "NeurIPS 2024",
+"document_type": "实证研究",
+"research_background": {
+"field_evolution": "...",
+"current_status": "...",
+"challenges": "...",
+"necessity": "..."
+},
+"picos": {
+"population": "大型语言模型用户",
+"intervention": "RAG架构 + LoRA微调",
+"comparator": "传统BERT + BM25",
+"outcome": "F1=53.4，准确率提升8%",
+"study_design": "对比实验 + 消融实验"
+},
+"methodology": { "...": "..." },
+"results": { "...": "..." },
+"evidence_quality": { "...": "..." },
+"discussion": { "...": "..." },
+"application_value": { "...": "..." },
+"future_research": { "...": "..." },
+"comparative_analysis": { "...": "..." },
+"critical_evaluation": { "...": "..." },
+"reference_analysis": { "...": "..." },
+"relations": [
+{"source":"RAG","target":"幻觉缓解","type":"improves","strength":8}
+]
+}
+},
+"process_metadata": {
+"record_created_at": "2024-06-01T10:30:00+08:00",
+"record_updated_at": "2024-06-15T14:22:00+08:00",
+"analyst_id": "A001",
+"quality_flag": 1,
+"format_score": 95,
+"data_quality_score": 92,
+"model_application_score": 91,
+"review_status": "已通过",
+"reviewer_id": "R001"
+}
+}
+──────────────────────────────────────────────────
+七、配套说明文档要求（依据《质量评测规范》）
+按规范，数据集必须附带说明文档，四个维度均需 ≥ 90 分：
+──────────────────────────────────────────────────
+八、本次修订关键变更总结
+──────────────────────────────────────────────────
+如需进一步操作，我可以为您：
+生成完整 JSON Schema 文件（.schema.json），可直接用于校验工具；
+编写从原 docx 字段到新结构的迁移脚本逻辑（Python 伪代码）；
+起草配套的《数据集说明文档》模板，确保四维度评测过90分；
+设计自动化质量评测脚本框架，实现格式规范性、内容干净性等维度的批量打分。
+请告知您希望优先推进哪一项？
+
+=== TABLES ===
+
+--- Table 0 ---
+序号 | 字段名（英文） | 字段名（中文） | 类型 | 必填 | 取值规范与示例
+M01 | id | 数据全域唯一标识 | STRING | ✅ | 符合 NDI-TR-2025-04，过渡期建议使用 UUID v4 或 SHA-256 哈希。示例：d6c9a4d5e57597df8fe30f09ae44c985
+M02 | data_content | 数据内容数组 | ARRAY | ✅ | 包含 media_type（text/image/audio/video）和 content（正文/摘要/路径/Base64）
+M03 | original_time | 数据原始创建时间 | STRING | ✅ | GB/T 7408.1-2023 格式：YYYY-MM-DDThh:mm:ss±hh:mm，例：2003-02-01T00:00:00+08:00
+M04 | last_modified_time | 最后修改时间 | STRING | ✅ | 同上格式；未修改则与 original_time 一致
+M05 | version | 语义化版本号 | STRING | ✅ | MAJOR.MINOR.PATCH 例：1.0.0
+M06 | license | 授权类型 | STRING | ✅ | 枚举值：开源 / 公共授权 / 商业授权 / 仅内部 / 其他
+M07 | source | 来源类型 | STRING | ✅ | 枚举值：互联网 / 图书 / 期刊 / 会议论文 / 报告 / 预印本 / 其他
+M08 | source_details | 来源详情 | STRING | ✅ | DOI、arXiv 编号、URL、ISBN 等。例：10.1145/3703155
+M09 | generated_data_indicator | 是否为生成数据 | INTEGER | ✅ | 0=非生成数据；1=AI 生成数据
+M10 | rid | 关联数据标识数组 | ARRAY | ⭕ | 例：["a1b2c3...", "e4f5g6..."]，用于关联同一文献的多个版本/译本
+M11 | annotation | 标注信息对象 | OBJECT | ⭕ | 包含三个子字段：label / annotation_method / annotator
+M11.1 | └─ label | 标签数组 | ARRAY | ⭕ | 学科分类、关键词、证据等级等结构化标签
+M11.2 | └─ annotation_method | 标注方式 | STRING | ⭕ | 人工标注 / 自动标注 / 人机协同
+M11.3 | └─ annotator | 标注人员类型 | STRING | ⭕ | 领域专家 / 专业标注员 / 众包 / 算法
+
+--- Table 1 ---
+序号 | 字段名称 | 字段类型 | 必填 | 字段说明 | 取值示例/规范
+1 | 文献内部编号（local_ref_id） | STRING | ✅ | 项目内编号，与全域 id 共存 | P000001
+2 | 题目（title） | STRING | ✅ | 文献完整标题，保留原文语言 | 中/英文原题
+3 | 作者（authors） | ARRAY | ✅ | 改为对象数组，每个元素含 name、is_first、is_corresponding、affiliation | [{"name":"张三","is_corresponding":true,"affiliation":"清华大学"}]
+4 | 发表日期（publication_date） | STRING | ✅ | 改造：符合 GB/T 7408.1-2023，最低精度到年 | 2024-03-15 或 2024-03 或 2024
+5 | 期刊/会议名称（venue） | STRING | ✅ | 出版载体名称及缩写 | NeurIPS / ACL / Nature
+6 | 卷期页码（volume_issue_pages） | OBJECT | ⭕ | 结构化为 {"volume":"32","issue":"4","pages":"1-15"} | —
+7 | DOI/arXiv编号（identifier） | OBJECT | ✅ | {"type":"DOI","value":"10.xxx"} 或 {"type":"arXiv","value":"2307.xxxxx"} | —
+8 | 引用格式（citation） | STRING | ⭕ | 标准参考文献格式 | APA/MLA/GB/T 7714
+9 | 被引数量（citation_count） | OBJECT | ⭕ | 改为 {"count":5167,"source":"Google Scholar","retrieved_at":"2026-05-03"} | —
+10 | 文献类型（document_type） | STRING | ✅ | 枚举值 | 实证研究/综述/方法论/案例研究/理论研究
+11 | 国家/地区（country） | STRING | ⭕ | 第一作者所在国家，建议使用 ISO 3166-1 代码 | CN / US / GB
+12 | 研究机构（institution） | STRING | ⭕ | 通讯作者所属机构 | —
+13 | 资助来源（funding） | ARRAY | ⭕ | 对象数组 [{"name":"国家自然科学基金","grant_id":"62076xxx"}] | —
+14 | 学科门类（discipline_category） | STRING | ✅ | 进入 annotation.label；保留原14门类编码 | 08 工学
+15 | 一级学科/细分方向（discipline_subcategory） | STRING | ✅ | 进入 annotation.label；保留原四位代码体系 | 0812 计算机科学与技术
+
+--- Table 2 ---
+检测维度 | 适用字段 | 合规要求
+格式规范性 | 全部字段 | 字段名/类型/层级必须严格匹配 Schema
+标注规范性 | 第13模块（关键词、应用领域、创新点、时间阶段） | 标签需来自预定义受控词表
+内容真实性 | 第3-7模块（PICOS、方法、结果、讨论等） | 必须可追溯到原文献，禁止主观臆造
+内容一致性 | 第10模块（比较分析） | 同一概念在不同字段中的表述需一致
+类型一致性 | 第14模块（关系网络） | 关系类型需符合"行业通识"或"行业专识"定义
+内容干净性 | 全部 TEXT 字段 | 文本困惑度 < 阈值；无重复段落、无 HTML 残留
+
+--- Table 3 ---
+序号 | 字段名称 | 字段类型 | 必填 | 字段说明 | 取值示例/规范
+68 | 记录创建日期（record_created_at） | STRING | ✅ | 改造：从 DATE 升级为完整时间戳 | 2024-06-01T10:30:00+08:00
+69 | 记录更新日期（record_updated_at） | STRING | ✅ | 同上 | 2024-06-15T14:22:00+08:00
+70 | 分析师编号（analyst_id） | STRING | ✅ | 与 annotation.annotator 对应 | A001
+71 | 数据质量标记（quality_flag） | INTEGER | ✅ | 1=完整已审核；2=基本完整待审核；3=存在缺失 | —
+72 | 不确定性备注（uncertainty_note） | TEXT | ⭕ | 提取过程中的疑点说明 | —
+73 | 格式规范性得分（format_score） | INTEGER | ✅ | 0-100，质量评测三大维度之一 | 95
+74 | 数据质量得分（data_quality_score） | INTEGER | ✅ | 0-100，需 ≥ 90 方可入库 | 92
+75 | 模型应用得分（model_application_score） | INTEGER | ⭕ | 0-100，下游模型测试后回填 | 91
+76 | 审核状态（review_status） | STRING | ✅ | 枚举：待审核/已通过/已驳回/需修订 | —
+77 | 审核人员（reviewer_id） | STRING | ⭕ | 二级审核人员编号 | R001
+
+--- Table 4 ---
+维度 | 必含内容 | 对应原字段集中的体现
+基本信息 | 数据集名称、规模（文献条数）、格式（JSON）、文件结构、访问渠道、版本 | 需新建 README.md
+内容特征 | 模态类型（文本为主）、学科分布统计、标签共现统计、样本示例 | 可基于第14模块"学科门类"自动生成
+建设过程 | 数据来源（数据库列表）、采集方法、标注规范（本字段集即为规范）、版本控制策略 | 需补充《建设流程文档》
+应用说明 | 使用许可（license）、目标场景（文献综述/学科图谱/趋势分析）、评估方法、基准测试结果 | 需补充《应用说明文档》
+
+--- Table 5 ---
+类别 | 原字段集 | 修订后
+顶层封装 | ❌ 无 | ✅ 新增 11 项 TC609 必填元数据
+唯一标识 | P000001 项目内编号 | id（全域唯一）+ local_ref_id（项目内）双轨
+时间格式 | INTEGER 仅年份 | STRING 符合 GB/T 7408.1-2023
+作者字段 | 单字符串 | 结构化对象数组（含通讯作者标识、机构）
+DOI/标识 | 单字符串 | 结构化对象（含类型与值）
+质量追溯 | 1 项质量标记 | 5 项评分（格式/数据/模型/审核/审核人员）
+学科标签 | 独立字段 | 迁入 annotation.label，符合标注规范
+必填性 | 模糊 | 明确标注 ✅/⭕，与 TC609 规范对齐

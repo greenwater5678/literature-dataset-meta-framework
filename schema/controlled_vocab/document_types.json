@@ -1,0 +1,14 @@
+{
+  "$schema_version": "1.0.0",
+  "vocabulary_name": "文献类型受控词表",
+  "last_updated": "2026-05-03",
+  "types": [
+    {"code": "empirical", "name": "实证研究", "definition": "基于可观测数据、通过实验/调查/统计检验得出结论的研究"},
+    {"code": "review", "name": "综述", "definition": "对特定主题已有文献进行系统性梳理、归纳与评述"},
+    {"code": "methodology", "name": "方法论", "definition": "提出、改进或比较研究方法、算法、工具链"},
+    {"code": "case_study", "name": "案例研究", "definition": "对单个或少数典型案例进行深入剖析"},
+    {"code": "theoretical", "name": "理论研究", "definition": "以建立/扩展理论框架、提出新假设为目标"},
+    {"code": "commentary", "name": "评论", "definition": "对某一研究、事件或观点的批判性评述"},
+    {"code": "other", "name": "其他", "definition": "不属于以上任一类型"}
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "$schema_version": "1.0.0",
+  "vocabulary_name": "实体关系类型受控词表",
+  "last_updated": "2026-05-03",
+  "relation_types": [
+    {
+      "code": "isa",
+      "name": "从属于",
+      "definition": "A 是 B 的一种（分类关系）",
+      "example": {"source": "BERT", "target": "预训练语言模型", "type": "isa"}
+    },
+    {
+      "code": "part_of",
+      "name": "组成部分",
+      "definition": "A 是 B 的组成部分",
+      "example": {"source": "自注意力机制", "target": "Transformer", "type": "part_of"}
+    },
+    {
+      "code": "cause_of",
+      "name": "导致",
+      "definition": "A 是 B 的直接原因",
+      "example": {"source": "数据分布偏移", "target": "模型性能下降", "type": "cause_of"}
+    },
+    {
+      "code": "associated_with",
+      "name": "相关联",
+      "definition": "A 与 B 存在统计或概念上的关联（方向不明确）",
+      "example": {"source": "模型规模", "target": "涌现能力", "type": "associated_with"}
+    },
+    {
+      "code": "improves",
+      "name": "改进",
+      "definition": "A 提升了 B 的效果/性能",
+      "example": {"source": "RAG", "target": "幻觉缓解", "type": "improves"}
+    },
+    {
+      "code": "uses",
+      "name": "使用",
+      "definition": "A 采用/调用了 B",
+      "example": {"source": "本研究", "target": "LoRA", "type": "uses"}
+    },
+    {
+      "code": "extends",
+      "name": "扩展",
+      "definition": "A 在 B 基础上进行扩展或衍生",
+      "example": {"source": "RoBERTa", "target": "BERT", "type": "extends"}
+    }
+  ]
+}

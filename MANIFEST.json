@@ -1,0 +1,159 @@
+{
+  "manifest_version": "1.0.0",
+  "dataset_name": "literature_dataset",
+  "dataset_version": "1.0.0",
+  "generated_at": "2026-05-03T12:00:00+08:00",
+  "hash_algorithm": "SHA-256",
+  "total_files": 22,
+  "total_size_bytes": 5153960755,
+  "files": [
+    {
+      "path": "data/literature_part-00001.jsonl",
+      "size_bytes": 524288000,
+      "sha256": "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",
+      "record_count": 1000,
+      "content_type": "application/x-ndjson"
+    },
+    {
+      "path": "data/literature_part-00002.jsonl",
+      "size_bytes": 524288000,
+      "sha256": "b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567a",
+      "record_count": 1000,
+      "content_type": "application/x-ndjson"
+    },
+    {
+      "path": "schema/literature.schema.json",
+      "size_bytes": 18432,
+      "sha256": "c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567ab2",
+      "content_type": "application/schema+json"
+    },
+    {
+      "path": "schema/controlled_vocab/discipline_codes.json",
+      "size_bytes": 14336,
+      "sha256": "d4e5f6789012345678901234567890abcdef1234567890abcdef1234567ab2c3",
+      "content_type": "application/json"
+    },
+    {
+      "path": "schema/controlled_vocab/document_types.json",
+      "size_bytes": 1024,
+      "sha256": "e5f6789012345678901234567890abcdef1234567890abcdef1234567ab2c3d4",
+      "content_type": "application/json"
+    },
+    {
+      "path": "schema/controlled_vocab/evidence_levels.json",
+      "size_bytes": 1536,
+      "sha256": "f6789012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5",
+      "content_type": "application/json"
+    },
+    {
+      "path": "schema/controlled_vocab/relation_types.json",
+      "size_bytes": 2048,
+      "sha256": "6789012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f",
+      "content_type": "application/json"
+    },
+    {
+      "path": "docs/README.md",
+      "size_bytes": 3072,
+      "sha256": "789012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f6",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "docs/CONTENT_PROFILE.md",
+      "size_bytes": 4096,
+      "sha256": "89012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f67",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "docs/BUILD_PROCESS.md",
+      "size_bytes": 5120,
+      "sha256": "9012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f678",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "docs/USAGE_GUIDE.md",
+      "size_bytes": 4608,
+      "sha256": "012345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "docs/FIELD_DICTIONARY.md",
+      "size_bytes": 8192,
+      "sha256": "12345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f67890",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "quality/quality_report_v1.0.0.json",
+      "size_bytes": 3584,
+      "sha256": "2345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f678901",
+      "content_type": "application/json"
+    },
+    {
+      "path": "quality/validation_log.csv",
+      "size_bytes": 512000,
+      "sha256": "345678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789012",
+      "content_type": "text/csv"
+    },
+    {
+      "path": "quality/audit_trail.jsonl",
+      "size_bytes": 102400,
+      "sha256": "45678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f67890123",
+      "content_type": "application/x-ndjson"
+    },
+    {
+      "path": "samples/sample_10.jsonl",
+      "size_bytes": 51200,
+      "sha256": "5678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f678901234",
+      "content_type": "application/x-ndjson"
+    },
+    {
+      "path": "samples/quickstart.ipynb",
+      "size_bytes": 8192,
+      "sha256": "678901234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789012345",
+      "content_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "scripts/validate.py",
+      "size_bytes": 4096,
+      "sha256": "78901234567890abcdef1234567890abcdef1234567ab2c3d4e5f67890123456",
+      "content_type": "text/x-python"
+    },
+    {
+      "path": "scripts/stats.py",
+      "size_bytes": 3584,
+      "sha256": "8901234567890abcdef1234567890abcdef1234567ab2c3d4e5f678901234567",
+      "content_type": "text/x-python"
+    },
+    {
+      "path": "scripts/migrate_from_v0.py",
+      "size_bytes": 6144,
+      "sha256": "901234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789012345678",
+      "content_type": "text/x-python"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "size_bytes": 2048,
+      "sha256": "01234567890abcdef1234567890abcdef1234567ab2c3d4e5f67890123456789",
+      "content_type": "text/markdown"
+    },
+    {
+      "path": "LICENSE",
+      "size_bytes": 2048,
+      "sha256": "1234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789012345678a0",
+      "content_type": "text/plain"
+    },
+    {
+      "path": "DATASET_CARD.md",
+      "size_bytes": 3072,
+      "sha256": "234567890abcdef1234567890abcdef1234567ab2c3d4e5f6789012345678a0b",
+      "content_type": "text/markdown"
+    }
+  ],
+  "verification_command": {
+    "linux_macos": "sha256sum -c <(jq -r '.files[] | \"\\(.sha256)  \\(.path)\"' MANIFEST.json)",
+    "windows_powershell": "Get-FileHash -Algorithm SHA256 <file> | Compare ..."
+  },
+  "notes": [
+    "本清单中的 SHA-256 值为演示占位符，实际发布时由 CI 流水线自动生成",
+    "data/ 目录下共有 10 个分片（literature_part-00001.jsonl ~ literature_part-00010.jsonl），此处仅列示前 2 个"
+  ]
+}

@@ -1,0 +1,602 @@
+=== 🎯 答案：强烈建议分离，且不止一个文件.docx ===
+
+🎯 答案：强烈建议分离，且不止一个文件
+您的直觉非常准确——这正是 Schema 设计的一个关键架构决策点。让我先给结论，再给方案。
+📐 为什么应该分离？
+🏗️ 推荐的三层文件架构
+schema/
+├── tc609_envelope.schema.json              # 🌐 外层：TC609 通用元数据封装（可跨领域复用）
+├── literature_extended_fields.schema.json  # 📚 内层：文献领域专识字段（业务专属）
+└── literature.schema.json                  # 🎯 组合层：通过 $ref 引用上述两者
+调用关系：
+literature.schema.json (组合)
+├─ $ref → tc609_envelope.schema.json   (外层 10 项必填字段 + process_metadata)
+└─ $ref → literature_extended_fields.schema.json  (15 模块业务字段)
+──────────────────────────────────────────────────
+📄 文件 1：schema/tc609_envelope.schema.json（外层·可复用）
+{
+"$schema": "https://json-schema.org/draft/2020-12/schema",
+"$id": "https://tc609.org.cn/schemas/common/envelope/v1.0.0.schema.json",
+"title": "TC609 高质量数据集通用元数据封装",
+"description": "依据 TC609-5-2025-02《高质量数据集 格式要求》定义的跨领域通用外层封装，可被文献/医疗/专利/法律等领域数据集复用",
+"type": "object",
+"required": [
+"id", "data_content", "original_time", "last_modified_time",
+"version", "license", "source", "source_details",
+"generated_data_indicator", "process_metadata"
+],
+"properties": {
+"id": {
+"type": "string",
+"description": "数据全域唯一标识，符合 NDI-TR-2025-04",
+"minLength": 16,
+"maxLength": 128,
+"pattern": "^[a-zA-Z0-9_\\-]+$"
+},
+"data_content": {
+"type": "array",
+"minItems": 1,
+"items": { "$ref": "#/$defs/dataContentItem" }
+},
+"original_time":      { "$ref": "#/$defs/iso8601DateTime" },
+"last_modified_time": { "$ref": "#/$defs/iso8601DateTime" },
+"version": {
+"type": "string",
+"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+},
+"license": { "enum": ["开源", "公共授权", "商业授权", "仅内部", "其他"] },
+"source":  { "enum": ["互联网", "图书", "期刊", "会议论文", "报告", "预印本", "学位论文", "标准", "专利", "其他"] },
+"source_details": { "type": "string", "minLength": 1, "maxLength": 1024 },
+"generated_data_indicator": { "enum": [0, 1] },
+"rid": {
+"type": "array",
+"items": { "type": "string", "minLength": 16, "maxLength": 128 },
+"uniqueItems": true,
+"default": []
+},
+"annotation": {
+"type": "object",
+"properties": {
+"label": { "type": "array", "items": { "$ref": "#/$defs/labelItem" } },
+"annotation_method": { "enum": ["人工标注", "自动标注", "人机协同"] },
+"annotator":         { "enum": ["领域专家", "专业标注员", "众包", "算法"] },
+"extended_fields":   { "type": "object", "description": "由领域 Schema 通过 $ref 注入" }
+}
+},
+"process_metadata": { "$ref": "#/$defs/processMetadata" }
+},
+"$defs": {
+"iso8601DateTime": {
+"type": "string",
+"description": "GB/T 7408.1-2023 / ISO 8601 日期时间格式",
+"oneOf": [
+{ "pattern": "^\\d{4}$" },
+{ "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+{ "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+{ "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d+)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)?$" }
+]
+},
+"dataContentItem": {
+"type": "object",
+"required": ["media_type", "content"],
+"additionalProperties": false,
+"properties": {
+"media_type":   { "enum": ["text", "image", "audio", "video", "table", "code"] },
+"content_role": { "enum": ["title", "abstract", "fulltext", "figure", "table", "supplementary", "other"] },
+"content":      { "type": "string", "minLength": 1 },
+"encoding":     { "enum": ["utf-8", "base64", "filepath"], "default": "utf-8" },
+"checksum":     { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+}
+},
+"labelItem": {
+"type": "object",
+"required": ["category", "value"],
+"additionalProperties": false,
+"properties": {
+"category":   { "type": "string" },
+"value": {
+"oneOf": [
+{ "type": "string" },
+{ "type": "array", "items": { "type": "string" } }
+]
+},
+"confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+}
+},
+"processMetadata": {
+"type": "object",
+"required": ["record_created_at", "record_updated_at", "analyst_id", "quality_flag", "format_score", "data_quality_score", "review_status"],
+"additionalProperties": false,
+"properties": {
+"record_created_at":       { "$ref": "#/$defs/iso8601DateTime" },
+"record_updated_at":       { "$ref": "#/$defs/iso8601DateTime" },
+"analyst_id":              { "type": "string", "pattern": "^A\\d{3}$" },
+"quality_flag":            { "enum": [1, 2, 3] },
+"uncertainty_note":        { "type": "string" },
+"format_score":            { "type": "integer", "minimum": 0, "maximum": 100 },
+"data_quality_score":      { "type": "integer", "minimum": 0, "maximum": 100 },
+"model_application_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+"review_status":           { "enum": ["待审核", "已通过", "已驳回", "需修订"] },
+"reviewer_id":             { "type": "string", "pattern": "^R\\d{3}$" }
+},
+"allOf": [
+{
+"if":   { "properties": { "review_status": { "const": "已通过" } } },
+"then": {
+"required": ["reviewer_id", "model_application_score"],
+"properties": {
+"format_score":            { "minimum": 90 },
+"data_quality_score":      { "minimum": 90 },
+"model_application_score": { "minimum": 90 }
+}
+}
+}
+]
+}
+}
+}
+──────────────────────────────────────────────────
+📄 文件 2：schema/literature_extended_fields.schema.json（内层·业务专属）
+{
+"$schema": "https://json-schema.org/draft/2020-12/schema",
+"$id": "https://tc609.org.cn/schemas/literature/extended-fields/v1.0.0.schema.json",
+"title": "文献领域专识字段（原 15 模块业务字段）",
+"description": "供 literature.schema.json 通过 $ref 注入到 annotation.extended_fields",
+"type": "object",
+"additionalProperties": false,
+"required": ["local_ref_id", "title", "authors", "publication_date", "venue", "identifier", "document_type"],
+"properties": {
+"local_ref_id": { "type": "string", "pattern": "^P\\d{6}$" },
+"title":        { "type": "string", "minLength": 1, "maxLength": 1000 },
+"authors": {
+"type": "array",
+"minItems": 1,
+"items": {
+"type": "object",
+"required": ["name"],
+"additionalProperties": false,
+"properties": {
+"name":              { "type": "string", "minLength": 1 },
+"is_first":          { "type": "boolean", "default": false },
+"is_corresponding":  { "type": "boolean", "default": false },
+"affiliation":       { "type": "string" },
+"orcid":             { "type": "string", "pattern": "^\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]$" }
+}
+}
+},
+"publication_date": {
+"type": "string",
+"oneOf": [
+{ "pattern": "^\\d{4}$" },
+{ "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+{ "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" }
+]
+},
+"venue": { "type": "string", "minLength": 1 },
+"volume_issue_pages": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"volume": { "type": "string" },
+"issue":  { "type": "string" },
+"pages":  { "type": "string" }
+}
+},
+"identifier": {
+"type": "object",
+"required": ["type", "value"],
+"additionalProperties": false,
+"properties": {
+"type":  { "enum": ["DOI", "arXiv", "ISBN", "ISSN", "PMID", "CNKI", "其他"] },
+"value": { "type": "string", "minLength": 1 }
+}
+},
+"citation": { "type": "string" },
+"citation_count": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"count":        { "type": "integer", "minimum": 0 },
+"source":       { "type": "string" },
+"retrieved_at": { "type": "string" }
+}
+},
+"document_type": { "enum": ["实证研究", "综述", "方法论", "案例研究", "理论研究", "评论", "其他"] },
+"country":       { "type": "string", "pattern": "^[A-Z]{2}$" },
+"institution":   { "type": "string" },
+"funding": {
+"type": "array",
+"items": {
+"type": "object", "required": ["name"], "additionalProperties": false,
+"properties": {
+"name":     { "type": "string" },
+"grant_id": { "type": "string" }
+}
+}
+},
+"research_background":  { "$ref": "#/$defs/researchBackground" },
+"picos":                { "$ref": "#/$defs/picos" },
+"methodology":          { "$ref": "#/$defs/methodology" },
+"results":              { "$ref": "#/$defs/results" },
+"evidence_quality":     { "$ref": "#/$defs/evidenceQuality" },
+"discussion":           { "$ref": "#/$defs/discussion" },
+"application_value":    { "$ref": "#/$defs/applicationValue" },
+"future_research":      { "$ref": "#/$defs/futureResearch" },
+"comparative_analysis": { "$ref": "#/$defs/comparativeAnalysis" },
+"critical_evaluation":  { "$ref": "#/$defs/criticalEvaluation" },
+"reference_analysis":   { "$ref": "#/$defs/referenceAnalysis" },
+"relations": {
+"type": "array",
+"items": {
+"type": "object",
+"required": ["source", "target", "type", "strength"],
+"additionalProperties": false,
+"properties": {
+"source":   { "type": "string", "minLength": 1 },
+"target":   { "type": "string", "minLength": 1 },
+"type":     { "enum": ["isa", "cause_of", "associated_with", "improves", "part_of", "uses", "extends"] },
+"strength": { "type": "integer", "minimum": 1, "maximum": 10 }
+}
+}
+}
+},
+"$defs": {
+"researchBackground": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"field_evolution": { "type": "string", "minLength": 100 },
+"current_status":  { "type": "string", "minLength": 100 },
+"challenges":      { "type": "string", "minLength": 80 },
+"necessity":       { "type": "string", "minLength": 80 }
+}
+},
+"picos": {
+"type": "object",
+"required": ["population", "intervention", "outcome"],
+"additionalProperties": false,
+"properties": {
+"population":   { "type": "string", "minLength": 1 },
+"intervention": { "type": "string", "minLength": 1 },
+"comparator":   { "type": "string" },
+"outcome":      { "type": "string", "minLength": 1 },
+"study_design": { "enum": ["RCT", "对比实验", "消融实验", "案例研究", "队列研究", "横断面研究", "其他"] }
+}
+},
+"methodology": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"design_description":     { "type": "string", "minLength": 100 },
+"theoretical_framework":  { "type": "string" },
+"core_technique":         { "type": "string" },
+"data_collection":        { "type": "string", "minLength": 100 },
+"dataset":                { "type": "string" },
+"analysis_method":        { "type": "string", "minLength": 100 },
+"evaluation_metrics":     { "type": "array", "items": { "type": "string" } },
+"validity_reliability":   { "type": "string", "minLength": 80 },
+"experiment_environment": { "type": "string" },
+"open_source":            { "enum": ["是", "否", "部分"] }
+}
+},
+"results": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"main_findings":       { "type": "string", "minLength": 150 },
+"key_data":            { "type": "string", "minLength": 100 },
+"statistical_results": { "type": "string", "minLength": 80 }
+}
+},
+"evidenceQuality": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"evidence_level": { "enum": ["Level Ⅰ", "Level Ⅱ", "Level Ⅲ", "Level Ⅳ", "Level Ⅴ"] },
+"sample_size":    { "type": "string" },
+"validation":     { "type": "string" },
+"significance":   { "type": "string" },
+"bias_risk":      { "enum": ["低", "中", "高"] }
+}
+},
+"discussion": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"interpretation":     { "type": "string", "minLength": 120 },
+"significance":       { "type": "string", "minLength": 100 },
+"limitations":        { "type": "string", "minLength": 80 },
+"future_suggestions": { "type": "string", "minLength": 80 }
+}
+},
+"applicationValue": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"scenarios":       { "type": "string", "minLength": 100 },
+"industry_impact": { "type": "string", "minLength": 100 }
+}
+},
+"futureResearch": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"questions": { "type": "string", "minLength": 100 },
+"methods":   { "type": "string", "minLength": 80 },
+"domains":   { "type": "string", "minLength": 80 }
+}
+},
+"comparativeAnalysis": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"hypothesis_comparison": { "type": "string", "minLength": 100 },
+"method_comparison":     { "type": "string", "minLength": 100 },
+"result_comparison":     { "type": "string", "minLength": 100 },
+"unique_contribution":   { "type": "string", "minLength": 80 }
+}
+},
+"criticalEvaluation": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"design_evaluation":   { "type": "string", "minLength": 100 },
+"analysis_evaluation": { "type": "string", "minLength": 100 }
+}
+},
+"referenceAnalysis": {
+"type": "object", "additionalProperties": false,
+"properties": {
+"citation_breadth":         { "type": "string", "minLength": 80 },
+"high_frequency_citations": { "type": "string", "minLength": 80 }
+}
+}
+}
+}
+──────────────────────────────────────────────────
+📄 文件 3：schema/literature.schema.json（组合层·改造后）
+{
+"$schema": "https://json-schema.org/draft/2020-12/schema",
+"$id": "https://tc609.org.cn/schemas/literature-dataset/v1.0.0.schema.json",
+"title": "文献知识库高质量数据集 Schema（组合层）",
+"description": "通过 $ref 组合 TC609 通用外层 + 文献领域内层",
+"allOf": [
+{ "$ref": "https://tc609.org.cn/schemas/common/envelope/v1.0.0.schema.json" }
+],
+"properties": {
+"annotation": {
+"type": "object",
+"properties": {
+"label": {
+"type": "array",
+"items": {
+"type": "object",
+"required": ["category", "value"],
+"properties": {
+"category": {
+"enum": ["discipline", "discipline_sub", "keyword", "evidence_level",
+"application_domain", "innovation_tag", "time_phase", "document_type"]
+},
+"value":      { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+"confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+}
+}
+},
+"extended_fields": {
+"$ref": "https://tc609.org.cn/schemas/literature/extended-fields/v1.0.0.schema.json"
+}
+}
+}
+}
+}
+──────────────────────────────────────────────────
+🔧 配套：在 Python 中加载多文件 Schema
+import json
+from pathlib import Path
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+SCHEMA_DIR = Path("schema")
+# 加载所有 schema 文件并注册到 Registry
+def load_schema_registry():
+registry = Registry()
+for fp in SCHEMA_DIR.rglob("*.schema.json"):
+with open(fp, encoding="utf-8") as f:
+schema = json.load(f)
+registry = registry.with_resource(
+uri=schema["$id"],
+resource=Resource.from_contents(schema)
+)
+return registry
+# 加载主 schema
+with open(SCHEMA_DIR / "literature.schema.json", encoding="utf-8") as f:
+main_schema = json.load(f)
+registry = load_schema_registry()
+validator = Draft202012Validator(main_schema, registry=registry)
+# 校验
+with open("samples/sample_record.json", encoding="utf-8") as f:
+instance = json.load(f)
+errors = list(validator.iter_errors(instance))
+print("✅ 通过" if not errors else f"❌ {len(errors)} 个错误")
+──────────────────────────────────────────────────
+📊 收益总结对比
+💡 我的最终建议
+采用三文件方案，原因有三：
+您的字段字典文档已经天然是三层结构（外层/内层/process_metadata），文件结构应该匹配文档结构。
+TC609 是国家标准，按部署惯例，标准层 schema 应当独立托管，便于其他项目通过 URL 直接 $ref 引用。
+未来扩展成本几乎为零——构建医疗/专利/法律数据集时，外层文件一行代码不用改。
+需要我继续帮您：
+🔄 更新 MANIFEST.json 把 schema 文件数从 1 改为 3？
+📝 同步更新 FIELD_DICTIONARY.md 的"架构总览"图，加上文件映射？
+🧪 写一个 demo 验证脚本 实际跑通三文件 $ref 引用？
+🎯 一句话先答
+三个 Schema 文件是"图纸"，literature_part-*.jsonl 是按图纸盖出来的"房子"。 Schema 定义"长什么样才合格"，JSONL 是"实际生产出的数据"。两者完全解耦，但通过校验工具产生单向约束关系。
+──────────────────────────────────────────────────
+🏗️ 用一张图看清关系
+┌─────────────────────────────────────────────────────────────────┐
+│                       schema/  📐 规则层（图纸）                  │
+│                       ─────────────────────                     │
+│                                                                 │
+│   ┌─────────────────────────────┐                               │
+│   │ tc609_envelope.schema.json  │  ← 国家标准（外层封装规则）    │
+│   └──────────────┬──────────────┘                               │
+│                  │ $ref                                         │
+│                  ▼                                              │
+│   ┌─────────────────────────────┐                               │
+│   │ literature.schema.json      │  ← 组合层（拼装两者）         │
+│   └──────────────┬──────────────┘                               │
+│                  │ $ref                                         │
+│                  ▼                                              │
+│   ┌──────────────────────────────────────┐                      │
+│   │ literature_extended_fields.schema..  │  ← 业务字段规则      │
+│   └──────────────────────────────────────┘                      │
+│                                                                 │
+│            ⚙️ 整体描述"一条记录应该长什么样"                     │
+└────────────────────┬────────────────────────────────────────────┘
+│
+│  validate.py 用 Schema 检查每一条 JSONL
+│  （规则 → 数据，单向约束）
+▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    data/  📦 数据层（实际产物）                   │
+│                    ──────────────────────                       │
+│                                                                 │
+│   literature_part-00001.jsonl   ← 1000 条按 Schema 生产的记录   │
+│   literature_part-00002.jsonl   ← 1000 条                       │
+│   literature_part-00003.jsonl   ← 1000 条                       │
+│   ...                                                           │
+│   literature_part-00010.jsonl                                   │
+│                                                                 │
+│   每行 = 一条文献记录 = Schema 的一个实例 (instance)             │
+└─────────────────────────────────────────────────────────────────┘
+──────────────────────────────────────────────────
+📊 用表格对比两者
+──────────────────────────────────────────────────
+🔄 它们如何串联成一条工作流
+{
+"tooltip": { "trigger": "item" },
+"series": [
+{
+"type": "sankey",
+"left": "5%",
+"right": "5%",
+"nodeWidth": 24,
+"nodeGap": 14,
+"label": { "fontSize": 12 },
+"data": [
+{ "name": "tc609_envelope.schema.json" },
+{ "name": "literature_extended_fields.schema.json" },
+{ "name": "literature.schema.json (组合)" },
+{ "name": "标注流水线" },
+{ "name": "validate.py 校验" },
+{ "name": "literature_part-*.jsonl" },
+{ "name": "validation_log.csv" },
+{ "name": "下游应用 (RAG/统计/检索)" }
+],
+"links": [
+{ "source": "tc609_envelope.schema.json", "target": "literature.schema.json (组合)", "value": 1 },
+{ "source": "literature_extended_fields.schema.json", "target": "literature.schema.json (组合)", "value": 1 },
+{ "source": "literature.schema.json (组合)", "target": "validate.py 校验", "value": 3 },
+{ "source": "标注流水线", "target": "literature_part-*.jsonl", "value": 5 },
+{ "source": "literature_part-*.jsonl", "target": "validate.py 校验", "value": 5 },
+{ "source": "validate.py 校验", "target": "validation_log.csv", "value": 3 },
+{ "source": "literature_part-*.jsonl", "target": "下游应用 (RAG/统计/检索)", "value": 5 }
+]
+}
+]
+}
+──────────────────────────────────────────────────
+💡 用一段代码彻底说明白
+# ─────────────────────────────────────────────────
+# 第一步：加载"图纸"（三个 schema 文件）
+# ─────────────────────────────────────────────────
+import json
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+registry = Registry()
+for fp in ["schema/tc609_envelope.schema.json",
+"schema/literature_extended_fields.schema.json",
+"schema/literature.schema.json"]:
+with open(fp, encoding="utf-8") as f:
+s = json.load(f)
+registry = registry.with_resource(s["$id"], Resource.from_contents(s))
+main_schema = json.load(open("schema/literature.schema.json", encoding="utf-8"))
+validator = Draft202012Validator(main_schema, registry=registry)
+# ─────────────────────────────────────────────────
+# 第二步：用图纸去检查"房子"（每条 jsonl 记录）
+# ─────────────────────────────────────────────────
+with open("data/literature_part-00001.jsonl", encoding="utf-8") as f:
+for line_no, line in enumerate(f, 1):
+record = json.loads(line)             # ← 一条 jsonl = schema 的一个实例
+errors = list(validator.iter_errors(record))
+if errors:
+print(f"第 {line_no} 行不合规: {errors[0].message}")
+关键洞察：
+三个 Schema 文件是 validator 的输入
+literature_part-*.jsonl 的每一行是被校验的对象
+二者在运行时才发生交互，文件层面互不依赖
+──────────────────────────────────────────────────
+📁 在目录结构中它们的位置
+literature_dataset_v1.0.0/
+│
+├── schema/                              ← 📐 图纸（不变 / 慢变）
+│   ├── tc609_envelope.schema.json       ← 外层规则（国家标准）
+│   ├── literature.schema.json           ← 组合层
+│   ├── literature_extended_fields.schema.json  ← 内层规则（业务）
+│   └── controlled_vocab/
+│
+├── data/                                ← 📦 房子（每批新增）
+│   ├── literature_part-00001.jsonl      ← 实际数据 1
+│   ├── literature_part-00002.jsonl      ← 实际数据 2
+│   └── ...
+│
+└── scripts/
+└── validate.py                      ← 🔧 用图纸验房的工具
+──────────────────────────────────────────────────
+❓ 常见困惑澄清
+Q1：每条 jsonl 记录里要不要写 schema 的引用？
+不需要。literature_part-*.jsonl 中不包含任何 $schema 字段，它就是纯粹的业务数据。Schema 关联通过 validate.py 在外部建立。
+✅ 好处：数据干净、体积小，下游消费者可以完全无视 schema 直接用。
+Q2：Schema 升级了，老数据怎么办？
+三个 Schema 文件升级（如 v1.0.0 → v1.1.0）
+老的 literature_part-*.jsonl 需要：
+跑 migrate_from_v0.py 之类迁移脚本，或
+在 MANIFEST.json 里标注它们仍然遵循旧版本 Schema
+Q3：分片切多少合适？
+您的需求设定是每片 ≤ 500MB。按一条记录约 5KB 算，一个分片大约 10 万条。但实际操作中，1 万条/片更便于并行校验和断点续传。
+Q4：Schema 文件要进 MANIFEST.json 吗？
+要。任何被使用方下载并依赖的文件都应进 MANIFEST，校验 SHA-256，防止有人篡改 schema 后伪造"通过校验"的数据。
+──────────────────────────────────────────────────
+🎯 关系一句话总结
+图纸 (schema) 不变，房子 (jsonl) 一栋接一栋盖；验房工具 (validate.py) 拿着图纸检查每栋房子，把验收结果写进 validation_log.csv，最后给整个小区盖一份产权证 (MANIFEST.json)。
+──────────────────────────────────────────────────
+需要我继续帮您：
+🔧 更新前面交付的 validate.py，让它支持三文件 $ref 加载？
+🗂️ 重新梳理 MANIFEST.json，把 schema 文件从 1 个改为 3 个？
+📐 画一张 PNG 架构图（用 SVG 现场绘制）放进 docs/README.md？
+请告诉我下一步方向。
+
+=== TABLES ===
+
+--- Table 0 ---
+角度 | 分析
+关注点分离 (SoC) | TC609 外层是国家标准层（跨领域通用），内层是领域层（文献专属）。耦合在一起违背单一职责。
+复用性 | 未来构建"医疗数据集"“专利数据集”"法律数据集"时，外层 TC609 封装可以零成本复用，只需替换内层。
+可维护性 | TC609 标准升级 → 只改外层；学科目录变更 → 只改受控词表；业务字段调整 → 只改内层。变更影响域隔离。
+协作分工 | 标准合规团队维护外层，领域专家维护内层，互不干扰。
+JSON Schema 最佳实践 | 官方鼓励通过 $ref 跨文件组合，这正是 $id 字段存在的意义。
+
+--- Table 1 ---
+方案 | 单文件 | 三文件分层 ✅
+文件数 | 1 | 3
+复用其他领域 | ❌ 需整体复制 | ✅ 外层直接 $ref
+标准升级影响 | 牵一发动全身 | 仅改外层
+协作分工 | 容易冲突 | 清晰边界
+部署复杂度 | 简单 | 需 Registry
+符合 JSON Schema 哲学 | 一般 | 强烈推荐
+
+--- Table 2 ---
+维度 | 三个 Schema 文件 | literature_part-*.jsonl
+本质 | 📐 元数据·规则 | 📦 数据·实例
+作用 | 定义"什么是合格的文献记录" | 存放真实的文献记录
+数量级 | 3 个文件，共约 30KB | N 个分片，共约 5GB
+谁在用 | validate.py、IDE 智能提示、文档生成器 | 业务应用、RAG、训练脚本
+更新频率 | 极低（标准升级时） | 高（每批新数据）
+谁来改 | 标准合规团队 + 领域专家 | 标注流水线（自动）
+变更影响 | 全量数据需重新校验 | 单条/单分片影响
+类比 | 法律条文 | 法庭上的具体案件
+
+--- Table 3 ---
+层次 | 文件 | 角色 | 比喻
+规则层 | schema/*.schema.json × 3 | 定义"合格"的标准 | 🏗️ 建筑图纸
+工具层 | scripts/validate.py | 用规则检查数据 | 🔍 验房工程师
+数据层 | data/literature_part-*.jsonl | 真实业务数据 | 🏠 一栋栋房子
+审计层 | quality/validation_log.csv | 验房结果 | 📋 验收报告

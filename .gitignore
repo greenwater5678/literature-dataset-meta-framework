@@ -1,0 +1,16 @@
+# 🔄 高频自动生成产物，不入版本控制
+schema/runtime/
+quality/validation_log.csv
+quality/audit_trail.jsonl
+
+# 🔄 大体积数据文件（通过对象存储分发）
+data/*.jsonl
+
+# 自动生成领域文档（可选：如需锁定可入版本控制）
+docs/domain_guides/*/FIELD_REFERENCE.md
+docs/domain_guides/*/ANNOTATION_GUIDE.md
+
+# 开发环境
+__pycache__/
+*.pyc
+.env

@@ -1,0 +1,128 @@
+=== 高质量论文数据集文件组织方案分析.docx ===
+
+高质量论文数据集文件组织方案分析
+作为高质量数据集建设专家，针对您的疑问，我先给出核心结论，再展开论述。
+──────────────────────────────────────────────────
+一、核心结论
+不是单文件，也不是按"层"拆分，而是按"职责"拆分的多文件包（Dataset Package）结构。
+具体而言：
+数据本体：建议采用 JSONL（每行一条记录） 单一文件或分片文件，将 TC609 元数据层、文献元数据层、扩展标注层、过程追溯层 封装在同一条 JSON 记录内（即您 Schema 示例中的"双层封装"结构）；
+配套文件：必须独立成文件，包括 Schema、README、变更日志、质量报告等。
+──────────────────────────────────────────────────
+二、为什么"层"不应拆成多文件
+很多人误以为"标准元数据封装层 / 文献元数据层 / 过程记录层"应分别独立成 3 个文件，这是错误理解。原因有三：
+──────────────────────────────────────────────────
+三、推荐的标准文件目录结构
+一个合规的高质量论文数据集，应组织为如下 Dataset Package：
+literature_dataset_v1.0.0/
+│
+├── data/                              # 数据本体（核心）
+│   ├── literature_part-00001.jsonl    # 分片 1（建议每片 ≤ 500MB）
+│   ├── literature_part-00002.jsonl
+│   └── ...
+│
+├── schema/                            # 结构定义（机器可读）
+│   ├── literature.schema.json         # JSON Schema Draft 2020-12
+│   └── controlled_vocab/              # 受控词表
+│       ├── discipline_codes.json      # 14门类/一级学科编码
+│       ├── document_types.json
+│       ├── evidence_levels.json
+│       └── relation_types.json
+│
+├── docs/                              # 配套说明文档（TC609 强制要求）
+│   ├── README.md                      # 基本信息维度
+│   ├── CONTENT_PROFILE.md             # 内容特征维度（学科分布、标签共现）
+│   ├── BUILD_PROCESS.md               # 建设过程维度
+│   ├── USAGE_GUIDE.md                 # 应用说明维度
+│   └── FIELD_DICTIONARY.md            # 字段字典（即您的 docx 转 md）
+│
+├── quality/                           # 质量追溯（可审计）
+│   ├── quality_report_v1.0.0.json     # 四维度评分汇总
+│   ├── validation_log.csv             # 逐条校验日志
+│   └── audit_trail.jsonl              # 审核流水（与字段76、77联动）
+│
+├── samples/                           # 示例与教程
+│   ├── sample_10.jsonl                # 10 条脱敏样例
+│   └── quickstart.ipynb               # 快速上手 Notebook
+│
+├── scripts/                           # 工具脚本（可选但推荐）
+│   ├── validate.py                    # Schema 校验
+│   ├── stats.py                       # 统计分析
+│   └── migrate_from_v0.py             # 版本迁移
+│
+├── CHANGELOG.md                       # 语义化版本变更记录
+├── LICENSE                            # 与字段 license 对应
+├── MANIFEST.json                      # 包清单（含每个文件的 SHA-256）
+└── DATASET_CARD.md                    # 数据集名片（一页纸概览）
+──────────────────────────────────────────────────
+四、关键设计要点说明
+1. 数据本体：为何用 JSONL 而非单个大 JSON？
+{
+"tooltip": { "trigger": "axis" },
+"legend": { "data": ["单一大JSON", "JSONL分片"] },
+"xAxis": { "type": "category", "data": ["加载速度", "内存占用", "流式处理", "并行读取", "断点续传", "工具兼容"] },
+"yAxis": { "type": "value", "max": 10, "name": "得分(10分制)" },
+"series": [
+{ "name": "单一大JSON", "type": "bar", "data": [3, 2, 1, 2, 1, 6] },
+{ "name": "JSONL分片", "type": "bar", "data": [9, 9, 10, 10, 9, 9] }
+]
+}
+结论：JSONL 在 6 个关键维度全面占优，是 HuggingFace Datasets、Spark、DuckDB 等主流工具的事实标准。
+2. Schema 必须独立成文件
+literature.schema.json 是机器可执行的契约，可被 ajv、jsonschema、pydantic 等工具直接调用做 CI/CD 自动校验；
+您的 docx 是人类可读的字段说明，二者不可互相替代；
+受控词表（如 14 门类编码）必须外置，便于在不修改数据的情况下更新枚举值。
+3. 质量目录的存在意义
+TC609《质量评测规范》要求四维度均 ≥ 90 分，评分过程必须可追溯、可复现：
+quality_report_v1.0.0.json：与字段 73-75（format_score / data_quality_score / model_application_score）的统计聚合视图；
+validation_log.csv：每条记录的逐项检查结果，对应"内容干净性""标注规范性"等维度；
+audit_trail.jsonl：审核流水（who / when / what / why），满足"过程可追溯"硬性要求。
+4. MANIFEST.json 与版本完整性
+{
+"dataset_name": "Literature_HQ_Dataset",
+"version": "1.0.0",
+"created_at": "2026-05-03T12:00:00+08:00",
+"total_records": 12580,
+"total_size_bytes": 2147483648,
+"files": [
+{
+"path": "data/literature_part-00001.jsonl",
+"sha256": "a3f5...",
+"records": 5000
+}
+]
+}
+这是数据基础设施标识管理（NDI-TR-2025-04）的隐性要求——确保数据包不可篡改、可验证。
+──────────────────────────────────────────────────
+五、与您当前 v2.0 字段集的衔接建议
+──────────────────────────────────────────────────
+六、最终给您的实操建议
+按 “内嵌为主、外置为辅、配套齐全” 三原则：
+数据本体合一：所有层级字段在同一条 JSON 记录内分区组织，以 JSONL 分片输出；
+Schema 与词表外置：保证可校验、可演化；
+配套文档四件套（README / CONTENT_PROFILE / BUILD_PROCESS / USAGE_GUIDE）必须齐全，否则 TC609 评测过不了 90 分；
+质量与审计目录独立：满足可追溯、可复核；
+整包以 MANIFEST + CHANGELOG + LICENSE 闭环：构成一个语义化版本化、可分发、可引用的标准数据产品。
+──────────────────────────────────────────────────
+如果您需要，我可以继续为您产出：
+✅ 完整的 literature.schema.json（Draft 2020-12，可直接校验）；
+✅ MANIFEST.json 与 DATASET_CARD.md 模板；
+✅ 一个最小可运行的 validate.py 脚本（基于 jsonschema）；
+✅ TC609 四维度评测报告的 JSON 模板。
+请告诉我优先级，我们可以立刻开干。
+
+=== TABLES ===
+
+--- Table 0 ---
+维度 | 拆分成多文件的问题 | 单条记录内嵌套的优势
+关联完整性 | 需通过 id 跨文件 JOIN，易丢失对应关系 | 一条记录即一个完整语义单元，天然原子性
+TC609 合规性 | 《格式要求》明确要求 id、data_content、annotation 等为同一 JSON 对象的顶层字段 | 直接符合规范，可一次性通过校验
+下游使用成本 | 模型训练/检索时需反复合并，I/O 与内存开销倍增 | 流式读取（JSONL）即用即走
+
+--- Table 1 ---
+您文档中的层 | 落地到哪个文件 | 备注
+第〇模块 TC609 元数据封装 | data/*.jsonl 每条记录的顶层字段 | 不独立成文件
+第一模块 文献元数据层 | data/*.jsonl → annotation.extended_fields | 不独立成文件
+第二~十四模块 领域专识 | data/*.jsonl → annotation.extended_fields | 不独立成文件
+第十五模块 过程记录与质量追溯 | data/*.jsonl → process_metadata + quality/audit_trail.jsonl | 双写：记录内嵌摘要，外部留完整流水
+学科分类、关键词等标签 | data/*.jsonl → annotation.label + schema/controlled_vocab/*.json | 数据引用词表

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tc609.org.cn/schemas/literature-dataset/v1.0.0.schema.json",
+  "title": "文献知识库高质量数据集 Schema（组合层）",
+  "description": "通过 $ref 组合 TC609 通用外层 + 文献领域内层",
+  "allOf": [
+    { "$ref": "https://tc609.org.cn/schemas/common/envelope/v1.0.0.schema.json" }
+  ],
+  "properties": {
+    "annotation": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["category", "value"],
+            "properties": {
+              "category": {
+                "enum": ["discipline", "discipline_sub", "keyword", "document_type"]
+              },
+              "value":      { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "extended_fields": {
+          "$ref": "https://tc609.org.cn/schemas/literature/extended-fields/v1.0.0.schema.json"
+        }
+      }
+    }
+  }
+}
