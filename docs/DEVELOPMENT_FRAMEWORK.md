@@ -2,8 +2,8 @@
 
 > **文档定位**：本文件定义数据集项目的元框架架构、领域扩展机制、需求发现流程及技术实现规范。面向开发者和架构师，用于指导核心层维护、领域配置开发、工具链扩展等工作。
 >
-> **版本**：v1.2.3  
-> **更新日期**：2026-05-04  
+> **版本**：v1.2.6
+> **更新日期**：2026-05-04
 > **维护方式**：本文档为活文档，新需求通过 PR 提交变更，经评审后更新。
 
 ---
@@ -1011,12 +1011,52 @@ domain_configs/_template/
 累计 10~20 篇 → 集中人工抽检（重点 module_02/07/11/14）→ 修正批次错误
 ```
 
+**单篇论文录入流程（草稿→校验→入库）**：
+
+为避免格式错误直接进入正式数据文件，每篇论文采用**两段式录入**：
+
+```
+LLM 提取 → 保存到 samples/sample_10.jsonl（草稿区）
+    ↓
+JSON 语法校验（llm_json_validator.py）
+    ├─ 失败 → 复制修复 Prompt 回传 LLM → 修正后重新保存到草稿区
+    ↓
+Schema 语义校验（validate.py）
+    ├─ 失败 → 人工修正对应字段 → 重新校验
+    ↓
+正式入库 → 追加到 data/literature_part-00001.jsonl
+    ↓
+清空草稿区（可选）→ 准备下一篇
+```
+
+**详细操作步骤**：
+
+| 步骤 | 命令/操作 | 说明 |
+|---|---|---|
+| 1. 准备 Prompt | 在 `prompts/paper_extraction_v1.md` 的【用户补充信息】区域填写 `citation_count`（可选）和 `citation_format` | `local_ref_id` 无需填写，由入库脚本自动分配 |
+| 2. LLM 提取 | 发送论文全文 + 补充信息给 LLM，获取单行 JSON | LLM 输出时 `local_ref_id` 可填 `P000000` 占位 |
+| 3. 草稿保存 | 将 LLM 输出的单行 JSON 覆盖写入 `samples/sample_10.jsonl` | 每篇论文独占一行 |
+| 4. 语法校验 | `python scripts/llm_json_validator.py --input samples/sample_10.jsonl --line 1` | 检查括号匹配、逗号、换行符等 JSON 语法问题 |
+| 5. 生成修复 Prompt（如失败） | 追加 `--prompt` 参数 | 自动输出生成好的 Prompt，复制后回传给 LLM 即可 |
+| 6. 一键入库（推荐） | `python scripts/llm_json_validator.py --input samples/sample_10.jsonl --line 1 --commit` | 校验通过 + 无重复 → 自动分配 `local_ref_id` → 追加到正式文件 → 清空草稿 |
+| 7. 语义校验（可选） | `python scripts/validate.py --domain comprehensive_literature_analysis data/literature_part-00001.jsonl` | 检查字段类型、枚举值、必填项等是否符合 Schema |
+
+> **💡 `--commit` 参数内置安全机制**：
+> 1. **JSON 语法校验失败** → 跳过入库，提示修复
+> 2. **标题重复检测** → 若该论文已存在于 `literature_part-00001.jsonl`，提示"该数据已经存在，无需重复提交"，跳过入库
+> 3. **自动分配 `local_ref_id`** → 扫描正式文件获取当前最大序号，自动分配下一个（如 `P000001`、`P000002`），同时替换 JSON 中两个位置的 `local_ref_id`
+> 4. **入库路径自动解析** → 通过相对路径定位 `../data/literature_part-00001.jsonl`，与草稿文件位置解耦
+
 **质量校验**：
 
 提取完成后，使用项目脚本验证：
 
 ```powershell
-python scripts/validate.py --domain comprehensive_literature_analysis data/literature_part-00001.jsonl
+# 1. JSON 语法校验（快速定位括号、逗号、换行符等格式错误）
+python scripts/llm_json_validator.py --input samples/sample_10.jsonl --line 1
+
+# 2. Schema 语义校验（字段类型、枚举值、必填项等）
+python scripts/validate.py --domain comprehensive_literature_analysis samples/sample_10.jsonl
 ```
 
 ---
@@ -1063,6 +1103,9 @@ DCS 文件可跨项目复用。推荐方式：
 
 | 版本 | 日期 | 变更内容 | 作者 |
 |---|---|---|---|
+| v1.2.6 | 2026-05-04 | `scripts/llm_json_validator.py` 增强 `--commit` 参数：新增标题重复检测（入库前自动比对正式数据文件，若论文已存在则提示跳过）；新增 `local_ref_id` 自动分配机制（扫描正式文件获取最大序号，自动分配并替换 JSON 中两个位置的 `local_ref_id`）；更新第 10.5 节"详细操作步骤"：新增"准备 Prompt"和"LLM 提取"步骤，明确 `local_ref_id` 无需用户填写；`prompts/paper_extraction_v1.md` 优化规则 13 和"用户补充信息"区域，移除 `local_ref_id` 手动填写项；文档版本号更新为 v1.2.6 | — |
+| v1.2.5 | 2026-05-04 | `prompts/paper_extraction_v1.md` 新增规则 13"基础元数据字段强制提取"：明确 DOI、`local_ref_id`、`citation_format`、`citation_count`、`volume_issue_pages`、`funding_source` 的提取来源、格式要求和缺失处理规范；更新 `module_01_metadata` 示例为更具体的填充值；文档版本号更新为 v1.2.5 | — |
+| v1.2.4 | 2026-05-04 | 新增 `scripts/llm_json_validator.py`：LLM 输出 JSON 语法校验与修复辅助脚本，支持错误定位、上下文显示、修复 Prompt 自动生成、批量校验；新增 `--commit` 参数实现校验通过后自动追加到 `data/literature_part-00001.jsonl` 并清空草稿；更新第 10.5 节"单篇论文录入流程"，完善草稿→校验→入库两段式工作流；`prompts/paper_extraction_v1.md` 新增规则 7-12（统计显著性、统计结果、通讯作者、JSON 嵌套结构完整性、逗号与换行检查、输出前自我验证）；文档版本号更新为 v1.2.4 | — |
 | v1.2.3 | 2026-05-04 | 新增 `prompts/paper_extraction_v1.md`：完整的 72 字段文献结构化提取 Prompt；新增第 10.5 节"文献结构化提取 Prompt"，包含分阶段提取策略（P1/P2）、字段置信度分层、批量处理工作流、质量校验命令；文档版本号更新为 v1.2.3 | — |
 | v1.2.2 | 2026-05-04 | 新增第 3.7 节"默认领域配置"：将旧版 72 字段文献知识库统一字段集封装为 `comprehensive_literature_analysis.v1.0.0.json` DCS，作为全学科默认激活配置；创建对应样本 `samples/by_domain/comprehensive_literature_analysis_10.jsonl`；文档版本号更新为 v1.2.2 | — |
 | v1.2.1 | 2026-05-04 | 新增第 8.3.8 节"Git 仓库初始化与基线锁定记录"：记录实际执行的 Git init、.gitignore 创建、首次提交（commit `c4f7818`）全过程，包含已纳入/排除的文件清单、回滚指令、作者信息配置提醒；文档版本号更新为 v1.2.1 | — |

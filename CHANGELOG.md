@@ -2,6 +2,74 @@
  
 本项目严格遵循 [语义化版本 2.0.0](https://semver.org/lang/zh-CN/)。
 
+## [1.2.6] - 2026-05-04
+
+### Added
+- `scripts/llm_json_validator.py` 增强 `--commit` 参数：
+  - 标题重复检测：入库前自动扫描 `literature_part-00001.jsonl`，若论文标题已存在则提示"该数据已经存在，无需重复提交"并跳过入库
+  - `local_ref_id` 自动分配：扫描正式文件获取当前最大序号，自动分配下一个编号（如 `P000001`），同时替换 JSON 中 `extended_fields` 和 `module_01_metadata` 两个位置的 `local_ref_id`
+- `prompts/paper_extraction_v1.md` 优化：
+  - 规则 13 拆分为 A/B 两类（需用户填写 vs. 可从论文提取）
+  - "用户补充信息"区域移除 `local_ref_id` 填写项，仅保留 `citation_count` 和 `citation_format`
+
+### Changed
+- `DEVELOPMENT_FRAMEWORK.md` 更新第 10.5 节"详细操作步骤"：
+  - 新增"准备 Prompt"和"LLM 提取"步骤，明确用户仅需填写 `citation_count` 和 `citation_format`
+  - `--commit` 安全机制说明扩展为 4 点（语法校验、重复检测、自动编号、路径解析）
+- 文档版本升级至 v1.2.6
+
+---
+
+## [1.2.5] - 2026-05-04
+
+### Added
+- `prompts/paper_extraction_v1.md` 新增规则 13"基础元数据字段强制提取"：
+  - 明确 `identifier.value` (DOI)、`local_ref_id`、`citation_format`、`citation_count`、`volume_issue_pages`、`funding_source` 的提取来源、格式要求和缺失处理规范
+  - 更新 `module_01_metadata` 示例为更具体的填充值（含 APA 格式引用示例、卷期页格式、基金编号格式）
+
+### Changed
+- `DEVELOPMENT_FRAMEWORK.md` 版本升级至 v1.2.5
+
+---
+
+## [1.2.4] - 2026-05-04
+
+### Added
+- `scripts/llm_json_validator.py`：LLM 输出 JSON 语法校验与修复辅助脚本
+  - 支持精确定位错误列号、显示上下文、智能诊断（括号匹配/尾部逗号/module_14_relations 闭合）
+  - 自动生成回传 LLM 的修复 Prompt
+  - 新增 `--commit` 参数：校验通过后自动追加到 `data/literature_part-00001.jsonl` 并清空草稿
+- `prompts/paper_extraction_v1.md` 新增提取规则 7-12：
+  - 规则 7：统计显著性与统计结果的区分（`null` 填充规范、禁止元评论）
+  - 规则 8：通讯作者处理（明确标注/未提及/禁止推测）
+  - 规则 9：字段值类型严格匹配
+  - 规则 10：JSON 嵌套结构完整性检查（6 个高危闭合点对照表）
+  - 规则 11：逗号与换行检查
+  - 规则 12：输出前自我验证（括号配对计数器）
+
+### Changed
+- `DEVELOPMENT_FRAMEWORK.md` 更新第 10.5 节"单篇论文录入流程"：
+  - 新增"草稿→校验→入库"两段式工作流流程图
+  - 操作步骤表格简化，推荐 `--commit` 一键入库
+  - 质量校验拆分为语法校验（`llm_json_validator.py`）与语义校验（`validate.py`）
+- 文档版本升级至 v1.2.4
+
+---
+
+## [1.2.3] - 2026-05-04
+
+### Added
+- `prompts/paper_extraction_v1.md`：完整的 72 字段文献结构化提取 Prompt
+  - P1/P2 分阶段提取策略
+  - 字段置信度分层（高/中/低）
+  - 批量处理工作流与人工抽检节点
+
+### Changed
+- `DEVELOPMENT_FRAMEWORK.md` 新增第 10.5 节"文献结构化提取 Prompt"
+- 文档版本升级至 v1.2.3
+
+---
+
 ## [1.2.2] - 2026-05-04
 
 ### Added

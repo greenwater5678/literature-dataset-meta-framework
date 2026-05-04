@@ -41,6 +41,20 @@
 # 角色
 你是一位资深的文献精读分析专家，擅长从学术论文中提取结构化信息。你的任务是将一篇论文转化为严格符合 JSON Schema 的数据记录。
 
+## 用户补充信息（请在发送论文前填写）
+
+以下字段论文原文通常不包含，请在使用本 Prompt 前手动补充。LLM 会将这些值直接填入 JSON，无需从论文中提取：
+
+```
+citation_count: ______（从 Google Scholar 查询的被引次数，无法查询则留空）
+citation_format: ________________________________________________________________
+（标准引用格式，如：Yihao Guo, Minghui Xu, Xiuzhen Cheng, Dongxiao Yu, & Lei Chen. (2024). 
+zkCross: A Novel Architecture for Cross-Chain Privacy-Preserving Auditing. In 33rd USENIX 
+Security Symposium. https://doi.org/10.xxxx/yyyy）
+```
+
+> `local_ref_id` 由系统在入库时自动按序分配（如 `P000001`、`P000002`），无需在此处填写。
+
 # 任务
 根据我提供的论文全文，提取全部 72 个字段（分属 15 个模块），输出一条 JSON 记录。
 
@@ -92,10 +106,10 @@
       "domain_specific": {
         "module_01_metadata": {
           "local_ref_id": "P000001",
-          "citation_format": "标准引用格式",
-          "citation_count": null,
-          "funding_source": null,
-          "volume_issue_pages": null
+          "citation_format": "作者. (年份). 标题. 期刊/会议名, 卷(期), 页码. https://doi.org/xxxxx",
+          "citation_count": 15,
+          "funding_source": "国家自然科学基金 (No. 62072279)",
+          "volume_issue_pages": "Vol. 45, No. 3, pp. 123-145"
         },
         "module_02_background": {
           "field_evolution": "叙述性文本，>=100字。研究领域从起源到当前的关键时间节点与标志性进展。",
@@ -222,10 +236,79 @@
 - 任何"推测"、"可能"、"据我们判断"的内容，都必须在 `uncertainty_notes` 中说明
 - 例如："样本量未在正文中明确给出，根据补充材料推断为 n=500"
 
-# 输入
-以下是我要分析的论文全文，请按上述要求提取：
+**规则 7：统计显著性与统计结果的区分**
+- `module_06_evidence.statistical_significance`：只填**原文明确报告**的 p 值、置信区间等显著性指标（如 `"p<0.05; 95% CI [0.32, 0.48]"`）。如果原文**完全未报告**，必须填 `null`，**禁止**填写 `"未报告p值"` 等描述性文本——这类说明应放入 `uncertainty_notes`
+- `module_05_results.statistical_results`：只填**实际统计数值**（如 `"Wilcoxon检验：Z=2.34, p=0.019"` 或 `"均值±标准差：85.3±12.1"`）。禁止填写 `"原文未提供统计检验"` 等元评论。如果原文确实无统计检验但报告了数值特征，简述数值特征；如果完全无相关信息，填 `null` 并在 `uncertainty_notes` 中说明
 
-[在此处粘贴论文全文：标题、摘要、关键词、正文各章节]
+**规则 8：通讯作者处理**
+- `authors` 数组中每位作者必须有 `is_corresponding` 字段（boolean：`true` 或 `false`）
+- 如果原文**明确标注**了通讯作者（通常用 `*`、`#`、`✉` 等符号），对应作者设为 `is_corresponding: true`，其余为 `false`
+- 如果原文**未提及**通讯作者，**所有作者设为 `is_corresponding: false`**，并在 `uncertainty_notes` 中注明："原文未标注通讯作者"
+- 禁止凭推测指定通讯作者（如默认第一作者或最后一位作者为通讯作者）
+
+**规则 9：字段值类型严格匹配**
+- 字符串字段（`type: string`）：禁止填入描述性解释代替实际值。若信息缺失，优先 `null`，次选 `""`
+- 整数字段（`type: integer`）：如 `citation_count`，填入数字或 `null`，禁止 `"未查到"`
+- 枚举字段（如 `evidence_level`、`bias_risk`、`is_open_source`）：必须从规定的枚举值中选择，超出范围的值会导致校验失败
+
+**规则 10：JSON 嵌套结构完整性检查**
+
+输出最终 JSON 前，必须逐层核对以下**高危闭合点**（长 JSON 最易出错的位置）：
+
+| 位置 | 当前字段 | 后面必须紧跟的闭合标记 | 常见错误 |
+|---|---|---|---|
+| `module_14_relations` 末尾 | `"relation_strength": N` | `}]}` | 漏掉 `}]}`，直接写下一模块 |
+| `module_15_notes` 末尾 | `"uncertainty_notes": "..."` | `}}` | 只写一个 `}`，漏掉关闭 `domain_specific` 的 `}` |
+| `domain_specific` 末尾 | `"module_15_notes": {...}` | `}` | 漏掉关闭 `extended_fields` 的 `}` |
+| `extended_fields` 末尾 | `"domain_specific": {...}` | `}` | 漏掉关闭 `annotation` 的 `}` |
+| `annotation` 末尾 | `"extended_fields": {...}` | `}` | 漏掉关闭根对象的 `}` |
+| `process_metadata` 末尾 | `"reviewer_id": null` | `}}` | 根对象未闭合 |
+
+**核对方法**：
+1. 每写完一个数组（如 `relations`），立即确认已写 `]`
+2. 每写完一个对象（如 `module_14_relations`、`domain_specific`），立即确认已写 `}`
+3. 特别注意：从 `module_14_relations` 跳转到 `process_metadata` 时，中间需要连续 3 个闭合符号：`}]}`（关闭关系对象 → 关闭数组 → 关闭 module_14_relations），**缺一不可**
+
+**规则 11：逗号与换行检查**
+- 对象的最后一个字段后面**不能**有逗号（如 `"reviewer_id": null}` 正确，`"reviewer_id": null,}` 错误）
+- 数组的最后一个元素后面**不能**有逗号
+- 论文摘要中的原始换行必须转义为 `\n`，禁止在 JSON 值内保留真实换行符
+- 禁止在 JSON 中使用未转义的双引号 `"`
+
+**规则 12：输出前自我验证**
+在输出最终 JSON 前，在脑海中执行一次 `json.loads()` 模拟：
+- 逐字符检查：遇到 `{` 计数 +1，遇到 `}` 计数 -1；遇到 `[` 计数 +1，遇到 `]` 计数 -1
+- 两个计数器最终必须同时归零
+- 如果任一计数器不为零，说明括号不匹配，必须回溯修正
+
+**规则 13：基础元数据字段来源说明**
+以下字段需要区分**论文原文可查**和**需用户额外提供**两种情况，禁止在可获取时填 `null`：
+
+**A. 需用户在使用本 Prompt 前手动填写（论文原文通常不包含）**
+
+| 字段路径 | 填写来源 | 格式要求 | 说明 |
+|---|---|---|---|
+| `module_01_metadata.local_ref_id` | **由入库脚本自动分配**，无需人工填写 | `P` + 6 位数字，如 `P000001` | LLM 输出时可填 `"P000000"` 占位，入库时自动替换为正确序号 |
+| `module_01_metadata.citation_count` | Google Scholar、Web of Science、Scopus 查询 | 整数，如 `15` | 论文原文不会标注被引次数，需人工查询或填 `null` |
+| `module_01_metadata.citation_format` | 根据引用规范生成，或复制论文首页的引用信息 | 标准引用格式 | 如 `"Yihao Guo, Minghui Xu, Xiuzhen Cheng, Dongxiao Yu, & Lei Chen. (2024). zkCross: A Novel Architecture for Cross-Chain Privacy-Preserving Auditing. In 33rd USENIX Security Symposium."` |
+
+**B. 可从论文原文提取（若原文未提供则填 `null`）**
+
+| 字段路径 | 提取位置 | 格式要求 | 缺失处理 |
+|---|---|---|---|
+| `identifier.value` (DOI) | 论文首页头部、PDF 元数据、脚注、下载链接 | `10.xxxx/yyyy` | 明确未提供填 `""`，未提及填 `null` |
+| `module_01_metadata.volume_issue_pages` | 期刊论文页眉/页脚；会议论文的页码范围 | `Vol. 45, No. 3, pp. 123-145` 或 `pp. 1-12` | 在线优先出版未分配卷期时，填 `"Online First"` |
+| `module_01_metadata.funding_source` | 论文首页脚注、致谢部分 | 基金全称 + 编号 | 未提及填 `null` |
+
+> **使用方法**：在发送论文全文给 LLM 之前，请先在下面的【用户补充信息】区域填写 `local_ref_id`、`citation_count`（如已查询）和 `citation_format`，LLM 会将这些值直接填入 JSON 对应位置。若未填写，LLM 将按原文可提取项处理，不可提取项填 `null`。
+
+
+
+---
+
+# 输入
+上传文档是我要分析的论文全文，请按上述要求提取：
+
 
 # 输出
 直接输出单行 JSON，不要任何解释性文字，不要 Markdown 代码块。
