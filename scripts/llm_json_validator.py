@@ -393,6 +393,7 @@ def validate_single_line(filepath: str, line_num: int, show_prompt: bool = False
         print(f"❌ 文件不存在：{filepath}")
         return False
     
+    current_line = 0
     with open(path, "r", encoding="utf-8") as f:
         for current_line, line in enumerate(f, 1):
             if current_line == line_num:

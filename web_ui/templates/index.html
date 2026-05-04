@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>论文数据提取系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <h1>📚 论文数据提取系统</h1>
+            <nav class="nav">
+                <button class="nav-btn active" data-page="input">论文录入</button>
+                <button class="nav-btn" data-page="validate">数据校验</button>
+                <button class="nav-btn" data-page="manage">数据管理</button>
+            </nav>
+        </header>
+
+        <!-- 页面 1：论文录入 -->
+        <section id="page-input" class="page active">
+            <div class="two-column">
+                <!-- 左侧：论文题目与重复检查 -->
+                <div class="panel">
+                    <h2>📝 论文题目</h2>
+                    <input type="text" id="paper-title" placeholder="请输入论文完整标题..." style="margin-bottom: 12px;">
+                    <button id="btn-check-duplicate" class="btn btn-info" style="margin-bottom: 12px;">
+                        🔍 检查是否已存在
+                    </button>
+                    <div id="duplicate-result" style="display:none;"></div>
+                    <div class="hint">
+                        提示：输入论文标题后点击"检查"，系统会在已入库数据中检索该论文是否已分析过
+                    </div>
+                </div>
+
+                <!-- 右侧：补充信息 -->
+                <div class="panel">
+                    <h2>📋 补充信息（论文原文通常不包含）</h2>
+                    
+                    <div class="form-group">
+                        <label for="citation-count">
+                            被引数量 (citation_count)
+                            <span class="optional">可选</span>
+                        </label>
+                        <input type="text" id="citation-count" placeholder="如：15（从 Google Scholar 查询）">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="citation-format">
+                            索引格式 (citation_format)
+                            <span class="required">建议填写</span>
+                        </label>
+                        <textarea id="citation-format" rows="3" placeholder="如：Yihao Guo, Minghui Xu, Xiuzhen Cheng, Dongxiao Yu, & Lei Chen. (2024). zkCross: A Novel Architecture for Cross-Chain Privacy-Preserving Auditing. In 33rd USENIX Security Symposium."></textarea>
+                    </div>
+
+                    <button id="btn-generate" class="btn btn-primary">
+                        🔮 生成完整 Prompt
+                    </button>
+                </div>
+            </div>
+
+            <!-- Prompt 显示区域 -->
+            <div class="panel prompt-panel" id="prompt-panel" style="display:none;">
+                <div class="prompt-header">
+                    <h2>📋 生成的 Prompt（复制后发送给 LLM）</h2>
+                    <button id="btn-copy-prompt" class="btn btn-small">📋 复制</button>
+                </div>
+                <pre id="prompt-output"></pre>
+                <div class="hint">
+                    复制上方 Prompt → 发送给开源模型分析论文 → 获取 JSON 输出 → 切换到"数据校验"页粘贴
+                </div>
+            </div>
+        </section>
+
+        <!-- 页面 2：数据校验 -->
+        <section id="page-validate" class="page">
+            <div class="two-column">
+                <!-- 左侧：JSON 输入 -->
+                <div class="panel">
+                    <h2>📥 LLM 输出 JSON</h2>
+                    <textarea id="json-input" placeholder="请在此处粘贴 LLM 返回的单行 JSON..."></textarea>
+                    <div class="btn-group">
+                        <button id="btn-save-draft" class="btn btn-secondary">💾 保存到草稿</button>
+                        <button id="btn-validate" class="btn btn-info">🔍 JSON 语法校验</button>
+                        <button id="btn-commit" class="btn btn-primary">📦 一键入库</button>
+                    </div>
+                </div>
+
+                <!-- 右侧：结果和状态 -->
+                <div class="panel">
+                    <h2>📊 操作结果</h2>
+                    <div id="validate-result" class="result-box">
+                        <div class="empty-state">等待操作...</div>
+                    </div>
+                    
+                    <h3 style="margin-top:20px;">📝 草稿状态</h3>
+                    <div id="draft-status" class="status-box">
+                        <div class="empty-state">加载中...</div>
+                    </div>
+                    
+                    <button id="btn-clear-draft" class="btn btn-danger btn-small" style="margin-top:10px;">
+                        🗑️ 清空草稿
+                    </button>
+                </div>
+            </div>
+
+            <!-- 自动修复结果 -->
+            <div class="panel" id="fix-result-panel" style="display:none;">
+                <div class="prompt-header">
+                    <h3>🔧 自动修复结果</h3>
+                    <span id="fix-description" style="color: var(--text-light); font-size: 0.9rem;"></span>
+                </div>
+                <pre id="fix-output" style="max-height: 300px; overflow: auto;"></pre>
+                <div class="btn-group" style="margin-top: 12px;">
+                    <button id="btn-confirm-fix" class="btn btn-primary">✅ 确认使用修复版本并入库</button>
+                    <button id="btn-cancel-fix" class="btn btn-secondary">❌ 放弃，手动修改</button>
+                </div>
+            </div>
+
+            <!-- 校验详细输出 -->
+            <div class="panel" id="validate-detail-panel" style="display:none;">
+                <h3>🔍 校验详细输出</h3>
+                <pre id="validate-detail"></pre>
+            </div>
+        </section>
+
+        <!-- 页面 3：数据管理 -->
+        <section id="page-manage" class="page">
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-total">-</div>
+                    <div class="stat-label">已入库论文</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-draft">-</div>
+                    <div class="stat-label">草稿待处理</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-last-id">-</div>
+                    <div class="stat-label">最后编号</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-header">
+                    <h2>📚 已入库论文列表</h2>
+                    <button id="btn-refresh" class="btn btn-small">🔄 刷新</button>
+                </div>
+                <div class="table-wrapper">
+                    <table id="papers-table">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>编号</th>
+                                <th>标题</th>
+                                <th>DOI</th>
+                                <th>被引数</th>
+                                <th>提取时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="papers-tbody">
+                            <tr>
+                                <td colspan="6" class="empty-state">加载中...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部信息 -->
+        <footer class="footer">
+            <p>论文数据提取系统 | 基于 TC609 双层封装架构 | <a href="https://gitee.com/sxie_edu/literature-dataset-meta-framework" target="_blank">Gitee 仓库</a></p>
+        </footer>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div id="loading" class="loading-overlay" style="display:none;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">处理中...</div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="toast" class="toast" style="display:none;"></div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
