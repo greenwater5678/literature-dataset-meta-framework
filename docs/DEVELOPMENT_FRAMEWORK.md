@@ -2,7 +2,7 @@
 
 > **文档定位**：本文件定义数据集项目的元框架架构、领域扩展机制、需求发现流程及技术实现规范。面向开发者和架构师，用于指导核心层维护、领域配置开发、工具链扩展等工作。
 >
-> **版本**：v1.0.0  
+> **版本**：v1.2.2  
 > **更新日期**：2026-05-04  
 > **维护方式**：本文档为活文档，新需求通过 PR 提交变更，经评审后更新。
 
@@ -324,6 +324,46 @@ domain_configs/clinical_medicine.v1.0.0.json
 - `error`：校验不通过，记录被拒绝
 - `warning`：记录可被接受，但标记待修正
 - `info`：仅提示，不影响记录状态
+
+### 3.7 默认领域配置
+
+项目提供一个默认激活的综合文献精读分析配置，覆盖旧版文献知识库统一字段集中的全部 72 字段（15 模块）。
+
+**文件位置**：`domain_configs/comprehensive_literature_analysis.v1.0.0.json`
+
+**设计意图**：
+- 保留已验证的深度文献分析框架，避免已有字段规范浪费
+- 作为"全学科默认"配置，用户不选择特定领域时自动加载
+- 核心层仍保持最小化，72 字段通过 `domain_specific` 容器注入，不破坏元框架通用性
+
+**字段映射概览**：
+
+| 模块 | 字段数 | 核心层对应 | 说明 |
+|---|---|---|---|
+| 第一模块：元数据层（补充） | 5 | `domain_specific.module_01_metadata` | 补充 `citation_format`、`citation_count`、`funding_source`、`volume_issue_pages` |
+| 第二模块：研究背景层 | 4 | `domain_specific.module_02_background` | 领域发展历程、研究现状、现存问题、研究必要性 |
+| 第三模块：PICOS 核心层 | 5 | `domain_specific.module_03_picos` | 医学/实证研究专用，非医学论文可留空 |
+| 第四模块：方法论分析层 | 10 | `domain_specific.module_04_methodology` | 设计描述、理论框架、核心技术、数据收集、数据集、分析方法、评估指标、效度信度、实验环境、是否开源 |
+| 第五模块：研究结果层 | 3 | `domain_specific.module_05_results` | 主要发现、关键数据、统计结果 |
+| 第六模块：证据质量层 | 5 | `domain_specific.module_06_evidence` | 证据等级、样本量、验证方式、统计显著性、偏倚风险 |
+| 第七模块：讨论与解读层 | 4 | `domain_specific.module_07_discussion` | 结果解释、研究意义、局限性、后续建议 |
+| 第八模块：应用价值层 | 2 | `domain_specific.module_08_application` | 应用场景、行业影响 |
+| 第九模块：未来研究层 | 3 | `domain_specific.module_09_future` | 未来问题、方法、领域 |
+| 第十模块：比较分析层 | 4 | `domain_specific.module_10_comparison` | 假设/方法/结果对比、独特贡献 |
+| 第十一模块：批判性评价层 | 2 | `domain_specific.module_11_critical` | 设计评价、数据分析评价 |
+| 第十二模块：参考文献分析层 | 2 | `domain_specific.module_12_references` | 引用广度、高频引用 |
+| 第十三模块：主题与可视化层 | 3 | `domain_specific.module_13_themes` | 应用领域、创新点标签、时间阶段 |
+| 第十四模块：关系网络层 | 1（数组） | `domain_specific.module_14_relations` | 概念实体关系列表 |
+| 第十五模块：过程记录补充 | 1 | `domain_specific.module_15_notes` | 不确定性备注 |
+
+**使用方式**：
+- **默认加载**：系统初始化时自动激活本 DCS，用户无需感知领域选择即可获得完整的 72 字段分析框架
+- **快速模式切换**：用户可选择不加载本 DCS，仅使用核心通用层（4 类标签 + 基础元数据），适合快速录入
+- **叠加模式**：在默认 DCS 基础上，可额外叠加具体领域配置（如 `privacy_protection` 或 `clinical_medicine`），实现"通用深度分析 + 领域专属字段"的组合
+
+**受控词表**：本 DCS 自带 6 份领域词表——`study_design_types`、`open_source_status`、`evidence_levels`、`bias_risk_levels`、`time_phases`、`relation_types`。
+
+**样本文件**：`samples/by_domain/comprehensive_literature_analysis_10.jsonl` 提供一条完整填充的示例记录。
 
 ---
 
@@ -723,6 +763,79 @@ repos:
 | 受控词表扩展未升版本号 | 下游系统"沉默失效" | pre-commit 钩子 `vocab-version-check` |
 | `validation_log.csv` 被提交到 Git | 仓库膨胀 | `.gitignore` 排除 + 改发对象存储 |
 
+#### 8.3.8 Git 仓库初始化与基线锁定记录
+
+> **执行时间**：2026-05-04  
+> **分支**：`master`  
+> **初始提交**：`c4f7818`  
+> **提交信息**：`Initial commit: baseline v1.2.0 - meta-framework core, de-domainized schema, domain vocab migration, samples updated`
+
+本节记录项目 Git 仓库的实际初始化过程，供未来维护者参考。当需要回滚到正确基线或重建仓库时，可直接按此记录操作。
+
+**初始化步骤**
+
+```powershell
+# 1. 初始化仓库
+git init
+
+# 2. 添加 .gitignore（内容见 8.3.6 节）
+# 3. 暂存所有文件
+git add -A
+
+# 4. 首次提交（使用临时作者信息，后续推送前请替换为自己的信息）
+git -c user.name="Your Name" -c user.email="your@email.com" commit -m "Initial commit: baseline v1.2.0"
+```
+
+**已纳入版本控制的文件（43 个）**
+
+| 类别 | 代表文件 |
+|---|---|
+| 核心文档 | `docs/DEVELOPMENT_FRAMEWORK.md`、`CHANGELOG.md`、`README.md` 等 |
+| Schema 文件 | `schema/literature.schema.json`、`schema/tc609_envelope.schema.json` 等 |
+| 通用受控词表 | `schema/controlled_vocab/discipline_codes.json`、`document_types.json`、`relation_types.json` |
+| 领域词表 | `domain_vocab/clinical_medicine/evidence_levels.json` |
+| 样本数据 | `samples/sample_10.jsonl`、`samples/by_domain/privacy_protection_10.jsonl` |
+| 工具脚本 | `scripts/validate.py`、`scripts/stats.py`、`scripts/migrate_from_v0.py` |
+| 项目元数据 | `MANIFEST.json`、`LICENSE`、`DATASET_CARD.md` |
+| 原始文档 | 根目录下 `.docx` 文件及其 `.txt` 提取版本 |
+
+**已被正确排除的文件**
+
+| 文件/目录 | 排除原因 |
+|---|---|
+| `data/*.jsonl` | 大体积数据文件，通过对象存储分发 |
+| `quality/validation_log.csv` | 高频自动生成的校验流水 |
+| `quality/audit_trail.jsonl` | 高频自动生成的审核流水 |
+| `schema/runtime/` | 运行时自动生成的组合 Schema |
+
+**回滚到正确基线的方法**
+
+若后续更新出错，可立即回到本基线：
+
+```powershell
+# 强制回滚到初始提交（会丢失当前未提交的修改，请谨慎）
+git reset --hard c4f7818
+
+# 若已推送到远程，需强制推送（仅限个人仓库）
+git push --force origin master
+```
+
+**后续注意事项**
+
+1. **作者信息配置**：当前提交使用了临时作者名。在正式推送至 GitHub 前，请在本地仓库配置真实信息：
+   ```powershell
+   git config user.name "你的姓名"
+   git config user.email "你的邮箱"
+   ```
+
+2. **临时提取文件**：提交中包含了之前用 `python-docx` 从 Word 文档提取的 `.txt` 文件。若未来不需要这些临时产物，可在 `.gitignore` 中增加规则并执行 `git rm --cached *.txt` 将其移出版本控制。
+
+3. **远程仓库关联**：如需推送到 GitHub，执行：
+   ```powershell
+   git remote add origin https://github.com/{username}/{repo}.git
+   git push -u origin master
+   ```
+
 ---
 
 ## 9. 用户交互流程
@@ -907,6 +1020,8 @@ DCS 文件可跨项目复用。推荐方式：
 
 | 版本 | 日期 | 变更内容 | 作者 |
 |---|---|---|---|
+| v1.2.2 | 2026-05-04 | 新增第 3.7 节"默认领域配置"：将旧版 72 字段文献知识库统一字段集封装为 `comprehensive_literature_analysis.v1.0.0.json` DCS，作为全学科默认激活配置；创建对应样本 `samples/by_domain/comprehensive_literature_analysis_10.jsonl`；文档版本号更新为 v1.2.2 | — |
+| v1.2.1 | 2026-05-04 | 新增第 8.3.8 节"Git 仓库初始化与基线锁定记录"：记录实际执行的 Git init、.gitignore 创建、首次提交（commit `c4f7818`）全过程，包含已纳入/排除的文件清单、回滚指令、作者信息配置提醒；文档版本号更新为 v1.2.1 | — |
 | v1.2.0 | 2026-05-04 | 新增附录 C"记录格式示例"：提供通用模式与领域增强模式（隐私保护）的完整 JSON 样例、新旧格式对比说明、样本文件存放规范；更新 `samples/sample_10.jsonl` 为通用格式（去领域化，移除 PICOS / evidence_quality 等医学专用字段）；新建 `samples/by_domain/privacy_protection_10.jsonl` 作为领域增强样本 | — |
 | v1.1.0 | 2026-05-04 | 新增第 8.3 节"文件生命周期管理与版本控制策略"：包含 Schema 拆分后的更新频率重映射（核心层/领域层/数据层）、`evidence_levels.json` 移除核心层的说明、validate.py 核心与领域规则拆分、自动生成产物管理策略、Git 分支增加 `domain/*`、.gitignore 与 pre-commit 钩子配置建议、坑点防范对照表 | — |
 | v1.0.0 | 2026-05-04 | 初始版本：定义元框架架构、DCS 规格、需求发现引擎、动态 Schema 组合、三层校验体系、文件目录规范、Prompt 模块化设计 | — |

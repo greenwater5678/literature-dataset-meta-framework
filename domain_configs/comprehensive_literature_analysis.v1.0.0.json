@@ -1,0 +1,555 @@
+{
+  "domain_id": "comprehensive_literature_analysis",
+  "domain_name": "综合文献精读分析",
+  "discipline_codes": ["*"],
+  "version": "1.0.0",
+  "generated_by": "manual",
+  "abstract_template": null,
+  "domain_fields": [
+    {
+      "key": "module_01_metadata",
+      "type": "object",
+      "label": "第一模块：元数据层（补充）",
+      "description": "补充核心层未覆盖的基础元数据字段",
+      "required": false,
+      "properties": {
+        "local_ref_id": {
+          "type": "string",
+          "label": "文献ID",
+          "description": "文献在本研究中的唯一编号，格式为P加六位数字",
+          "validation_rules": [{"rule_type": "pattern", "value": "^P\\d{6}$", "error_message": "格式应为 P000001"}]
+        },
+        "citation_format": {
+          "type": "string",
+          "label": "引用格式",
+          "description": "标准参考文献格式（APA/MLA等）"
+        },
+        "citation_count": {
+          "type": "integer",
+          "label": "被引数量",
+          "description": "文献被引用次数",
+          "validation_rules": [{"rule_type": "range", "value": {"min": 0}}]
+        },
+        "funding_source": {
+          "type": "string",
+          "label": "资助来源",
+          "description": "基金项目名称及编号"
+        },
+        "volume_issue_pages": {
+          "type": "string",
+          "label": "卷期页码",
+          "description": "用于精确定位文献位置"
+        }
+      }
+    },
+    {
+      "key": "module_02_background",
+      "type": "object",
+      "label": "第二模块：研究背景层",
+      "description": "研究领域背景与发展脉络",
+      "required": false,
+      "properties": {
+        "field_evolution": {
+          "type": "string",
+          "label": "领域发展历程",
+          "description": "研究领域从起源到当前的演变过程，涵盖关键时间节点与标志性进展",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "research_status": {
+          "type": "string",
+          "label": "研究现状",
+          "description": "当前领域内主流研究方向与代表性成果，反映已达成共识与尚存争议",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "existing_problems": {
+          "type": "string",
+          "label": "现存问题与挑战",
+          "description": "当前研究尚未解决的核心矛盾与具体问题",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        },
+        "research_necessity": {
+          "type": "string",
+          "label": "研究必要性",
+          "description": "本研究开展的必要性说明，体现与现存问题的直接关联",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_03_picos",
+      "type": "object",
+      "label": "第三模块：PICOS核心层（医学/实证研究）",
+      "description": "循证医学与实证研究的标准分析框架，非医学论文可留空",
+      "required": false,
+      "properties": {
+        "population": {
+          "type": "string",
+          "label": "研究对象/问题",
+          "description": "研究目标群体或问题域（Population）"
+        },
+        "intervention": {
+          "type": "string",
+          "label": "方法/干预措施",
+          "description": "所采用的方法、技术或干预措施（Intervention）"
+        },
+        "comparator": {
+          "type": "string",
+          "label": "对照/基线",
+          "description": "对比基线或对照方法（Comparator）"
+        },
+        "outcome": {
+          "type": "string",
+          "label": "结果/产出",
+          "description": "评估指标与主要发现（Outcome）"
+        },
+        "study_design_type": {
+          "type": "string",
+          "label": "研究设计类型",
+          "description": "实验设计类型（Study Design）",
+          "controlled_vocab_ref": "study_design_types"
+        }
+      }
+    },
+    {
+      "key": "module_04_methodology",
+      "type": "object",
+      "label": "第四模块：方法论分析层",
+      "description": "研究方法、技术路线与实验设计的详细分析",
+      "required": false,
+      "properties": {
+        "design_description": {
+          "type": "string",
+          "label": "研究设计描述",
+          "description": "研究类型、研究框架与整体逻辑的详细描述",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "theoretical_framework": {
+          "type": "string",
+          "label": "理论框架",
+          "description": "研究所依托的理论或范式"
+        },
+        "core_technique": {
+          "type": "string",
+          "label": "核心技术/算法",
+          "description": "核心模型、算法名称及说明"
+        },
+        "data_collection": {
+          "type": "string",
+          "label": "数据收集方式",
+          "description": "数据来源、样本选取标准、数据规模、时间与地域范围及质量控制措施",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "dataset_info": {
+          "type": "string",
+          "label": "数据集/语料",
+          "description": "数据集名称、规模、是否公开"
+        },
+        "analysis_method": {
+          "type": "string",
+          "label": "分析方法",
+          "description": "统计方法、模型构建、工具使用等详细描述",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "evaluation_metrics": {
+          "type": "string",
+          "label": "评估指标",
+          "description": "定量/定性指标列表（含定义、公式）"
+        },
+        "validity_reliability": {
+          "type": "string",
+          "label": "效度与信度保障",
+          "description": "内部效度、外部效度及信度控制手段说明",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        },
+        "experiment_environment": {
+          "type": "string",
+          "label": "实验环境",
+          "description": "硬件、软件、超参数等实验配置"
+        },
+        "is_open_source": {
+          "type": "string",
+          "label": "是否开源",
+          "description": "代码/数据是否公开可获取",
+          "controlled_vocab_ref": "open_source_status"
+        }
+      }
+    },
+    {
+      "key": "module_05_results",
+      "type": "object",
+      "label": "第五模块：研究结果层",
+      "description": "研究发现的客观呈现",
+      "required": false,
+      "properties": {
+        "main_findings": {
+          "type": "string",
+          "label": "主要发现",
+          "description": "研究的主要发现，客观描述，不含作者解释性内容，按重要程度依次呈现",
+          "validation_rules": [{"rule_type": "min_length", "value": 150}]
+        },
+        "key_data": {
+          "type": "string",
+          "label": "关键数据呈现",
+          "description": "关键数据与统计结果，包括具体数值、图表规律及统计显著性",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "statistical_results": {
+          "type": "string",
+          "label": "统计分析结果",
+          "description": "检验方法、显著性水平及置信区间等统计数值的准确转述",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_06_evidence",
+      "type": "object",
+      "label": "第六模块：证据质量层（医学/实证研究）",
+      "description": "循证医学证据质量评估，非医学论文可留空",
+      "required": false,
+      "properties": {
+        "evidence_level": {
+          "type": "string",
+          "label": "证据等级",
+          "description": "根据研究类型评定的证据强度",
+          "controlled_vocab_ref": "evidence_levels"
+        },
+        "sample_size": {
+          "type": "string",
+          "label": "样本量",
+          "description": "实验样本规模"
+        },
+        "validation_method": {
+          "type": "string",
+          "label": "重复次数/验证方式",
+          "description": "实验重复次数或交叉验证折数"
+        },
+        "statistical_significance": {
+          "type": "string",
+          "label": "统计显著性",
+          "description": "p值、置信区间等显著性指标"
+        },
+        "bias_risk": {
+          "type": "string",
+          "label": "偏倚风险",
+          "description": "偏倚风险评估等级",
+          "controlled_vocab_ref": "bias_risk_levels"
+        }
+      }
+    },
+    {
+      "key": "module_07_discussion",
+      "type": "object",
+      "label": "第七模块：讨论与解读层",
+      "description": "作者对结果的解释、意义与局限性的讨论",
+      "required": false,
+      "properties": {
+        "interpretation": {
+          "type": "string",
+          "label": "结果解释与讨论",
+          "description": "作者对研究结果的解释与成因分析，需区分作者解释与客观结果",
+          "validation_rules": [{"rule_type": "min_length", "value": 120}]
+        },
+        "significance": {
+          "type": "string",
+          "label": "研究意义",
+          "description": "理论贡献与实践意义，分别说明两个层面的贡献",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "limitations": {
+          "type": "string",
+          "label": "研究局限性",
+          "description": "方法局限、样本局限、推广局限等作者承认的局限性，结合作者声明内容填写",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        },
+        "future_suggestions": {
+          "type": "string",
+          "label": "后续研究建议",
+          "description": "作者在讨论部分提出的后续研究方向与具体建议，内容须源自原文",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_08_application",
+      "type": "object",
+      "label": "第八模块：应用价值层",
+      "description": "研究成果的落地应用与行业影响",
+      "required": false,
+      "properties": {
+        "application_scenarios": {
+          "type": "string",
+          "label": "应用场景",
+          "description": "研究成果的潜在应用场景，结合研究结果给出具体可操作的场景描述",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "industry_impact": {
+          "type": "string",
+          "label": "行业影响分析",
+          "description": "研究成果对相关行业的潜在影响，说明影响方向、程度及受影响主体",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        }
+      }
+    },
+    {
+      "key": "module_09_future",
+      "type": "object",
+      "label": "第九模块：未来研究层",
+      "description": "文献中暗示或明确提出的未来研究方向",
+      "required": false,
+      "properties": {
+        "future_research_questions": {
+          "type": "string",
+          "label": "未来研究问题",
+          "description": "文献中暗示或明确提出的未来研究问题，说明问题来源依据及研究价值",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "future_methods": {
+          "type": "string",
+          "label": "未来研究方法",
+          "description": "未来研究可能采用的新方法与新技术方向，结合当前方法局限性提出改进建议",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        },
+        "future_domains": {
+          "type": "string",
+          "label": "未来研究领域",
+          "description": "未来可拓展的新研究领域或跨学科方向，论证拓展方向的合理性与可行性",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_10_comparison",
+      "type": "object",
+      "label": "第十模块：比较分析层",
+      "description": "与已有研究的系统对比",
+      "required": false,
+      "properties": {
+        "hypothesis_comparison": {
+          "type": "string",
+          "label": "研究假设对比",
+          "description": "当前文献与相关研究在研究假设方面的异同对比，需明确指出比较对象",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "method_comparison": {
+          "type": "string",
+          "label": "研究方法对比",
+          "description": "当前文献与相关研究在研究方法方面的异同，说明方法选择差异及其影响",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "results_comparison": {
+          "type": "string",
+          "label": "研究结果对比",
+          "description": "当前文献与相关研究在研究结果方面的异同，结合数据说明差异的可能原因",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "unique_contribution": {
+          "type": "string",
+          "label": "独特贡献",
+          "description": "当前文献相较于已有研究的独特贡献，贡献点需具体明确",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_11_critical",
+      "type": "object",
+      "label": "第十一模块：批判性评价层",
+      "description": "对研究设计与数据分析的独立批判性评价",
+      "required": false,
+      "properties": {
+        "design_evaluation": {
+          "type": "string",
+          "label": "研究设计评价",
+          "description": "对研究设计合理性的批判性评价，兼顾优势与不足，评价需有依据",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        },
+        "data_analysis_evaluation": {
+          "type": "string",
+          "label": "数据分析评价",
+          "description": "对数据分析方法与过程的批判性评价，指出方法适用性及潜在问题",
+          "validation_rules": [{"rule_type": "min_length", "value": 100}]
+        }
+      }
+    },
+    {
+      "key": "module_12_references",
+      "type": "object",
+      "label": "第十二模块：参考文献分析层",
+      "description": "参考文献的广度与深度分析",
+      "required": false,
+      "properties": {
+        "citation_breadth": {
+          "type": "string",
+          "label": "文献引用广度",
+          "description": "参考文献所涉及的学科范围与时间跨度分析",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        },
+        "high_frequency_citations": {
+          "type": "string",
+          "label": "高频引用文献",
+          "description": "高频引用文献识别及其在论文中的支撑作用分析",
+          "validation_rules": [{"rule_type": "min_length", "value": 80}]
+        }
+      }
+    },
+    {
+      "key": "module_13_themes",
+      "type": "object",
+      "label": "第十三模块：主题与可视化层",
+      "description": "用于可视化分析的主题标签与分类",
+      "required": false,
+      "properties": {
+        "application_domain": {
+          "type": "string",
+          "label": "应用领域",
+          "description": "落地行业或具体应用场景分类"
+        },
+        "innovation_tag": {
+          "type": "string",
+          "label": "创新点标签",
+          "description": "研究空白与创新维度标识"
+        },
+        "time_phase": {
+          "type": "string",
+          "label": "时间阶段标签",
+          "description": "用于技术演化时间轴的阶段划分",
+          "controlled_vocab_ref": "time_phases"
+        }
+      }
+    },
+    {
+      "key": "module_14_relations",
+      "type": "object",
+      "label": "第十四模块：关系网络层",
+      "description": "概念实体之间的关联关系",
+      "required": false,
+      "properties": {
+        "relations": {
+          "type": "array",
+          "label": "概念关系列表",
+          "description": "文献中涉及的关键概念关联",
+          "item_schema": {
+            "type": "object",
+            "properties": {
+              "source_entity": {
+                "type": "string",
+                "label": "源实体",
+                "description": "概念关联中的起点实体"
+              },
+              "target_entity": {
+                "type": "string",
+                "label": "目标实体",
+                "description": "概念关联中的终点实体"
+              },
+              "relation_type": {
+                "type": "string",
+                "label": "关系类型",
+                "description": "实体之间的关系标签",
+                "controlled_vocab_ref": "relation_types"
+              },
+              "relation_strength": {
+                "type": "integer",
+                "label": "关系强度",
+                "description": "关系可信度评分（1-10）",
+                "validation_rules": [{"rule_type": "range", "value": {"min": 1, "max": 10}}]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "module_15_notes",
+      "type": "object",
+      "label": "第十五模块：过程记录补充",
+      "description": "分析过程中的补充说明与不确定性记录",
+      "required": false,
+      "properties": {
+        "uncertainty_notes": {
+          "type": "string",
+          "label": "不确定性备注",
+          "description": "提取过程中的疑点、存疑信息及缺失字段说明"
+        }
+      }
+    }
+  ],
+  "controlled_vocabs": [
+    {
+      "vocab_id": "study_design_types",
+      "name": "研究设计类型",
+      "description": "实证研究的设计类型分类",
+      "entries": [
+        {"code": "RCT", "name": "随机对照试验"},
+        {"code": "COHORT", "name": "队列研究"},
+        {"code": "CASE_CONTROL", "name": "病例对照研究"},
+        {"code": "CROSS_SECTIONAL", "name": "横断面研究"},
+        {"code": "COMPARATIVE_EXPERIMENT", "name": "对比实验"},
+        {"code": "ABLATION_STUDY", "name": "消融实验"},
+        {"code": "CASE_STUDY", "name": "案例研究"},
+        {"code": "QUASI_EXPERIMENT", "name": "准实验"},
+        {"code": "META_ANALYSIS", "name": "Meta分析"},
+        {"code": "OTHER", "name": "其他"}
+      ]
+    },
+    {
+      "vocab_id": "open_source_status",
+      "name": "开源状态",
+      "description": "代码与数据是否公开可获取",
+      "entries": [
+        {"code": "YES", "name": "是"},
+        {"code": "NO", "name": "否"},
+        {"code": "PARTIAL", "name": "部分"}
+      ]
+    },
+    {
+      "vocab_id": "evidence_levels",
+      "name": "证据等级",
+      "description": "循证医学证据强度分级（Oxford CEBM）",
+      "entries": [
+        {"code": "I", "name": "Level Ⅰ", "description": "系统综述/Meta分析/大规模RCT"},
+        {"code": "II", "name": "Level Ⅱ", "description": "高质量RCT/队列研究"},
+        {"code": "III", "name": "Level Ⅲ", "description": "病例对照/横断面研究"},
+        {"code": "IV", "name": "Level Ⅳ", "description": "病例系列/专家意见"},
+        {"code": "V", "name": "Level Ⅴ", "description": "基于机制的推理"}
+      ]
+    },
+    {
+      "vocab_id": "bias_risk_levels",
+      "name": "偏倚风险等级",
+      "description": "研究偏倚风险评估",
+      "entries": [
+        {"code": "LOW", "name": "低"},
+        {"code": "MODERATE", "name": "中"},
+        {"code": "HIGH", "name": "高"}
+      ]
+    },
+    {
+      "vocab_id": "time_phases",
+      "name": "时间阶段",
+      "description": "技术演化时间轴阶段划分",
+      "entries": [
+        {"code": "EARLY", "name": "早期"},
+        {"code": "DEVELOPMENT", "name": "发展期"},
+        {"code": "MATURE", "name": "成熟期"},
+        {"code": "DECLINE", "name": "衰退期"}
+      ]
+    },
+    {
+      "vocab_id": "relation_types",
+      "name": "概念关系类型",
+      "description": "实体之间的语义关系",
+      "entries": [
+        {"code": "ISA", "name": "isa", "description": "是一种/属于"},
+        {"code": "CAUSE_OF", "name": "cause_of", "description": "导致/成因"},
+        {"code": "ASSOCIATED_WITH", "name": "associated_with", "description": "相关联"},
+        {"code": "IMPROVES", "name": "improves", "description": "改进/提升"},
+        {"code": "OPPOSES", "name": "opposes", "description": "反对/抑制"},
+        {"code": "ENABLES", "name": "enables", "description": "使能/支持"}
+      ]
+    }
+  ],
+  "validation_hooks": [],
+  "annotation_guidelines": "# 综合文献精读分析标注指南\n\n本配置为默认激活的综合性文献分析框架，覆盖15个模块72个字段，适用于需要对文献进行深度结构化分析的场景。\n\n## 使用原则\n\n1. **全学科适用**：`discipline_codes` 设为 `[\"*\"]`，任何学科论文均可使用该配置。\n2. **模块可选填**：非医学论文的 PICOS（第三模块）和证据质量（第六模块）可留空。\n3. **叙述性字段**：第二、四、五、七至十二模块以叙述性文本为主，需达到标注的最小字数要求。\n4. **客观区分**：第五模块（研究结果）只填客观发现，第七模块（讨论）才填作者解释，避免混淆。\n5. **关系网络**：第十四模块的关系应从文献中直接提取，不添加文献未声明的关联。\n\n## 必填与选填\n\n- 第一模块中的 `local_ref_id` 建议填写，用于本研究内部引用。\n- 第三、六模块为医学/实证研究专用，其他学科可选。\n- 其余模块均建议填写，但不做强制要求。\n\n## 常见问题\n\n- **字段太多**：如需快速录入，可切换为\"通用模式\"（不加载本DCS）。\n- **字数不足**：若原文信息有限，在`module_15_notes.uncertainty_notes`中说明缺失原因。",
+  "discovery_trace": null
+}

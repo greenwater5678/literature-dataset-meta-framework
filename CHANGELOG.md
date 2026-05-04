@@ -1,6 +1,19 @@
 # Changelog
  
 本项目严格遵循 [语义化版本 2.0.0](https://semver.org/lang/zh-CN/)。
+
+## [1.2.2] - 2026-05-04
+
+### Added
+- 默认领域配置 `domain_configs/comprehensive_literature_analysis.v1.0.0.json`，封装旧版 15 模块 72 字段为 DCS
+- 6 份领域受控词表：`study_design_types`、`open_source_status`、`evidence_levels`、`bias_risk_levels`、`time_phases`、`relation_types`
+- 完整样本 `samples/by_domain/comprehensive_literature_analysis_10.jsonl`，展示 72 字段全量填充
+
+### Changed
+- `DEVELOPMENT_FRAMEWORK.md` 新增第 3.7 节"默认领域配置"，文档版本升级至 v1.2.2
+- 72 字段从核心层硬编码迁移为 `domain_specific` 动态注入，核心层保持去领域化
+
+---
  
 ## [1.0.0] - 2026-05-03
  
